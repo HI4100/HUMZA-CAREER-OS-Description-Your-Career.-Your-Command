@@ -46,8 +46,9 @@ jobs:
           test -f "$RUNNER_TEMP/hco-source/HumzaCareerOS/app/build.gradle.kts"
           chmod +x "$RUNNER_TEMP/hco-source/HumzaCareerOS/gradlew" || true
           python3 - <<'PY'
+          import os
           from pathlib import Path
-          source = Path("$RUNNER_TEMP/hco-source/HumzaCareerOS/app/src/main/java/com/krypticslade/humzacareer/MainActivity.kt")
+          source = Path(os.environ["RUNNER_TEMP"]) / "hco-source/HumzaCareerOS/app/src/main/java/com/krypticslade/humzacareer/MainActivity.kt"
           text = source.read_text(encoding="utf-8")
           missing = "import androidx.compose.foundation.verticalScroll"
           anchor = "import androidx.compose.foundation.horizontalScroll"
