@@ -55,7 +55,7 @@ jobs:
           if missing not in text:
               if anchor not in text:
                   raise SystemExit("Expected Compose import anchor not found; refusing an unsafe patch")
-              text = text.replace(anchor, anchor + "\\n" + missing, 1)
+              text = text.replace(anchor, anchor + "\n" + missing, 1)
               source.write_text(text, encoding="utf-8")
           print("CI patch applied: add missing Compose verticalScroll import")
           PY
