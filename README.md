@@ -16,7 +16,7 @@ Changes to the source archive fragments or the workflow also trigger a build aut
 
 ## Source archive
 
-The original Android source ZIP is transferred as ten ordered Base64 fragments named `SOURCE_PART_01.txt` through `SOURCE_PART_10.txt`. They are transport files: do not edit them individually. The workflow concatenates them, verifies the SHA-256 and ZIP integrity, and then unpacks the project.
+The original Android source ZIP is transferred as ten ordered Base64 fragments named `SOURCE_PART_01.txt` through `SOURCE_PART_10.txt`. They are transport files: do not edit them individually. The workflow concatenates them, verifies the SHA-256 and ZIP integrity, and then unpacks the project. The CI working copy currently receives one documented compile-only import correction (see `CI_PATCHES.md`); the Actions artifact includes both the original archive and a patched full-source ZIP corresponding to the built APK.
 
 - Archive: `HUMZA-CAREER-OS-ANDROID-SOURCE.zip`
 - Archive size: 52,716 bytes
