@@ -1,2 +1,2 @@
-# HUMZA-CAREER-OS-Description-Your-Career.-Your-Command
+# HUMZA-CAREER-OS
 Your Career✨ Your Command✨
