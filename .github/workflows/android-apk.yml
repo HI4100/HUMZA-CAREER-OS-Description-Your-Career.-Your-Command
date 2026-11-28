@@ -45,6 +45,19 @@ jobs:
           test -f "$RUNNER_TEMP/hco-source/HumzaCareerOS/settings.gradle.kts"
           test -f "$RUNNER_TEMP/hco-source/HumzaCareerOS/app/build.gradle.kts"
           chmod +x "$RUNNER_TEMP/hco-source/HumzaCareerOS/gradlew" || true
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("$RUNNER_TEMP/hco-source/HumzaCareerOS/app/src/main/java/com/krypticslade/humzacareer/MainActivity.kt")
+          text = source.read_text(encoding="utf-8")
+          missing = "import androidx.compose.foundation.verticalScroll"
+          anchor = "import androidx.compose.foundation.horizontalScroll"
+          if missing not in text:
+              if anchor not in text:
+                  raise SystemExit("Expected Compose import anchor not found; refusing an unsafe patch")
+              text = text.replace(anchor, anchor + "\\n" + missing, 1)
+              source.write_text(text, encoding="utf-8")
+          print("CI patch applied: add missing Compose verticalScroll import")
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -84,6 +97,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/hco-delivery"
           cp "$APK" "$RUNNER_TEMP/hco-delivery/HUMZA-CAREER-OS.apk"
           cp "$GITHUB_WORKSPACE/HUMZA-CAREER-OS-ANDROID-SOURCE.zip" "$RUNNER_TEMP/hco-delivery/"
+          cd "$RUNNER_TEMP/hco-source"
+          zip -qr "$RUNNER_TEMP/hco-delivery/HUMZA-CAREER-OS-ANDROID-SOURCE-PATCHED.zip" HumzaCareerOS
           {
             echo "HUMZA CAREER OS - BUILD REPORT"
             echo "Build result: SUCCESS"
@@ -104,6 +119,7 @@ jobs:
           path: |
             ${{ runner.temp }}/hco-delivery/HUMZA-CAREER-OS.apk
             ${{ runner.temp }}/hco-delivery/HUMZA-CAREER-OS-ANDROID-SOURCE.zip
+            ${{ runner.temp }}/hco-delivery/HUMZA-CAREER-OS-ANDROID-SOURCE-PATCHED.zip
             ${{ runner.temp }}/hco-delivery/BUILD-REPORT.txt
             ${{ runner.temp }}/hco-source/HumzaCareerOS/app/build/reports/lint-results-debug.html
             ${{ runner.temp }}/hco-source/HumzaCareerOS/app/build/test-results/testDebugUnitTest/
