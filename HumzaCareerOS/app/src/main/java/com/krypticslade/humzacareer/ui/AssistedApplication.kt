@@ -1,6 +1,7 @@
 package com.krypticslade.humzacareer.ui
 
-import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -135,6 +137,27 @@ fun HcoAssistedApplicationDialog(
                     }
                 }
                 Text("YOUR CHECKLIST", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                val copyProfile = remember(candidateName, resumeProfileLines) {
+                    buildString {
+                        if (candidateName.isNotBlank()) appendLine("Name: " + candidateName)
+                        resumeProfileLines.forEach { appendLine(it) }
+                    }.trim()
+                }
+                OutlinedButton(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("HCO application profile", copyProfile))
+                        exportMessage = "Profile details copied. Paste them into the official application form and review each field."
+                    },
+                    enabled = copyProfile.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                    border = BorderStroke(1.dp, Line),
+                    shape = RoundedCornerShape(13.dp)
+                ) {
+                    Icon(Icons.Outlined.ContentCopy, null, tint = Emerald, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.size(7.dp))
+                    Text("Copy my application details", color = TextPrimary, fontSize = 13.sp)
+                }
                 ApplyChecklistLine("Resume available", resumeAvailable)
                 ApplyChecklistLine("Job details saved", opportunity.company.isNotBlank() && opportunity.role.isNotBlank())
                 ApplyChecklistLine("Official apply URL added", ApplicationWorkflow.canOpenOfficialApplyPage(opportunity.url))
