@@ -1,8 +1,8 @@
 # HUMZA CAREER OS — Project Status
 
 **Updated:** 29 November 2026  
-**Active branch:** release/2.0-launch-edition  
-**Version target:** 2.0.0 / versionCode 4  
+**Active branch:** release/3.0-security-multiuser  
+**Version target:** 3.0.0 / versionCode 5  
 **Package:** com.krypticslade.humzacareer
 
 ## Source work completed in this branch
@@ -28,9 +28,9 @@
 
 ## Phase and release state
 - Phase 1: core foundation exists in source; latest CI and physical-device acceptance are still required.
-- Phase 2: core career-intelligence workflows are implemented in source; tests, Lint and workflow acceptance remain.
-- Phase 3: local workspace separation and PIN foundations exist; server-side identity, cloud sync, recovery and full isolation/security acceptance remain.
-- Phase 4: not accepted. Production signing, physical-device tests, release documentation and final release gates remain.
+- Phase 2: career-intelligence source is implemented; prior Phase 2 CI passed. Physical-device acceptance and regression review remain.
+- Phase 3: source now includes Supabase email/password accounts, workspace-scoped encrypted sessions, optional RLS-protected sync of applications and interviews, public job feeds from Youth4work/Jobicy/Remotive/Remote OK, saved employer board/RSS readers, Youth4work OAuth and approval-gated single-job application, provider history sync, interview tracking and reminders. Owner migration/configuration, two-account/two-device security tests and live provider validation remain.
+- Phase 4: not accepted. Production signing, full QA, backup/restore, physical-device tests and final release gates remain.
 
 ## Historical baseline
 The earlier 1.1.0 build (versionCode 2) passed its recorded baseline CI with eight tests, Android Lint and debug APK assembly. That historical success does not verify the 2.0.0 source changes in the active release branch.
