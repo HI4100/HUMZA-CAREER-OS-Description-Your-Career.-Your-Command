@@ -213,7 +213,7 @@ fun CareerBoardHub(
                             Column(Modifier.weight(1f)) {
                                 Text("APPLICATION QUEUE", color = Emerald, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Text(
-                                    if (autoEnabled) "Workflow enabled · " + selectedPlatforms.size + " preferred platform(s)"
+                                    if (autoEnabled) "Assisted workflow enabled · " + selectedPlatforms.size + " saved platform preference(s)"
                                     else "Guided application preparation",
                                     color = TextMuted, fontSize = 17.sp
                                 )
