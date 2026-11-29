@@ -15,6 +15,7 @@ import androidx.work.WorkerParameters
 import com.krypticslade.humzacareer.R
 import com.krypticslade.humzacareer.data.CareerDatabase
 import com.krypticslade.humzacareer.data.GlobalJobSourceClient
+import com.krypticslade.humzacareer.data.HcoAccountRepository
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
@@ -83,6 +84,28 @@ class GlobalJobsWorker(context: Context, params: WorkerParameters) : Worker(cont
     }
 }
 
+class CareerCloudSyncWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result = try {
+        val workspaceId = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).activeId()
+        val repository = HcoAccountRepository(applicationContext, workspaceId)
+        if (!repository.isConfigured || repository.accountEmail().isNullOrBlank()) {
+            Result.success()
+        } else {
+            val report = repository.sync(CareerDatabase(applicationContext, workspaceId))
+            if (report.applicationsPulled + report.interviewsPulled > 0) {
+                NotificationHelper.show(
+                    applicationContext,
+                    "HCO workspace synced",
+                    report.summary()
+                )
+            }
+            Result.success()
+        }
+    } catch (_: Exception) {
+        Result.retry()
+    }
+}
+
 object NotificationHelper {
     private const val CHANNEL_ID = "career_updates"
 
@@ -116,6 +139,14 @@ object WorkScheduler {
             "hco_global_public_job_discovery",
             ExistingPeriodicWorkPolicy.UPDATE,
             globalJobs
+        )
+        val cloudSync = PeriodicWorkRequestBuilder<CareerCloudSyncWorker>(12, TimeUnit.HOURS)
+            .setConstraints(network)
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "hco_account_cloud_sync",
+            ExistingPeriodicWorkPolicy.UPDATE,
+            cloudSync
         )
     }
 }
