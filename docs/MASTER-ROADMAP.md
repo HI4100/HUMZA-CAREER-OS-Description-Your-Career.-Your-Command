@@ -32,7 +32,7 @@ HCO is an offline-first Android career workspace. A feature is not complete mere
 ### Implemented in the current source branch
 - **Job discovery:** manual entry, Android share import, user-configured public RSS/Atom feeds, supported Greenhouse, Lever and Ashby public career boards, plus external portal search handoff.
 - **Job intelligence:** profile-aware matching estimates, source provenance, duplicate URL checks and payment-language caution flags.
-- **Resume Studio:** locally imported PDF/DOCX/TXT content, two editable resume tracks, PDF export, AI-assisted tailored cover letters and generated application answer packs.
+- **Resume Studio:** locally imported PDF/DOCX/TXT content, two editable resume tracks, standard PDF export, job-specific AI-tailored resume drafts with editable PDF export, tailored cover letters and generated application answer packs.
 - **Application CRM:** local SQLite opportunity records, application stages, notes, follow-up dates, submission-evidence gate and activity logging.
 - **Interview preparation:** offline question bank, skill checklist and optional AI-assisted practice / skill-gap coaching.
 - **Company signals:** saved URL domain, board-source indicator, disclosure warnings and payment-risk prompts.
