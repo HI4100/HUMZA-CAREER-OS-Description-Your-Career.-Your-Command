@@ -9,12 +9,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object FeedSync {
-    fun sync(context: Context): Int {
-        val prefs = context.getSharedPreferences("humza_settings", Context.MODE_PRIVATE)
+    fun sync(context: Context, workspaceId: String = "owner"): Int {
+        val workspaces = com.krypticslade.humzacareer.data.WorkspaceManager(context)
+        val prefs = context.getSharedPreferences(workspaces.preferencesName(workspaceId), Context.MODE_PRIVATE)
         val feeds = prefs.getString("rss_feeds", "").orEmpty()
             .lines().map { it.trim() }.filter { it.startsWith("https://") }
         if (feeds.isEmpty()) return 0
-        val db = CareerDatabase(context)
+        val db = CareerDatabase(context, workspaceId)
         var imported = 0
         feeds.forEach { feedUrl ->
             runCatching {
