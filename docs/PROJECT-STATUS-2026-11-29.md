@@ -8,7 +8,7 @@
 ## Source work completed in this branch
 - Added local salary normalization, resume-to-job keyword coverage, company/listing evidence signals and application-email classification.
 - Added Career Studio Insights with CRM analytics, resume matching, INR stipend insights, company warnings and an approval-gated email-to-CRM workflow.
-- Expanded the application queue into an application-preparation flow with AI-assisted cover letters and common application-answer packs.
+- Expanded Resume Studio with job-specific tailored resume drafts and PDF export; expanded the application queue with AI-assisted cover letters and common application-answer packs.
 - Added explicit save-and-review behavior before opening the employer's official application page.
 - Added daily reminders for upcoming job deadlines as well as application follow-ups.
 - Added persisted Light, Dark and System appearance modes.
