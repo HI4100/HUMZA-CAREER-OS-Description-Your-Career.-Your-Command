@@ -560,8 +560,13 @@ private fun JobPreparationDialog(
     var showYouth4workApplyConfirm by remember(item.id) { mutableStateOf(false) }
     var applyingYouth4work by remember(item.id) { mutableStateOf(false) }
     var youth4workApplyMessage by remember(item.id) { mutableStateOf("") }
+    var readyForYouth4work by remember(item.id) {
+        mutableStateOf(item.status in setOf("Preparing", "Awaiting Approval"))
+    }
     val youth4workJobId = if (item.source.equals("Youth4work", ignoreCase = true)) {
-        Regex("/jobs/([0-9]+)").find(item.url)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        Regex("/jobs?/([0-9]+)").find(item.url)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            ?: Regex("Youth4work job ID:\\s*([0-9]+)", RegexOption.IGNORE_CASE)
+                .find(item.description)?.groupValues?.getOrNull(1)?.toIntOrNull()
     } else null
     val coroutineScope = rememberCoroutineScope()
 
@@ -715,6 +720,7 @@ private fun JobPreparationDialog(
                                             status = "Awaiting Approval",
                                             updatedAt = System.currentTimeMillis()
                                         ))
+                                        readyForYouth4work = true
                                         youth4workApplyMessage = "Marked ready for your approval. You can now review and submit this one job."
                                     },
                                     modifier = Modifier.fillMaxWidth(),
@@ -723,9 +729,7 @@ private fun JobPreparationDialog(
                             }
                             Button(
                                 onClick = { showYouth4workApplyConfirm = true },
-                                enabled = youth4workRepository.isConnected &&
-                                    !applyingYouth4work &&
-                                    item.status in setOf("Preparing", "Awaiting Approval"),
+                                enabled = youth4workRepository.isConnected && !applyingYouth4work && readyForYouth4work,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
                                 shape = RoundedCornerShape(12.dp)
