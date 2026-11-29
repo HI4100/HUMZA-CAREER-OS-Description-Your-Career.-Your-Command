@@ -171,6 +171,12 @@ private fun HumzaCareerApp(
     var onboardingDone by remember(activeWorkspaceId) {
         mutableStateOf(prefs.getBoolean("onboarding_complete", false))
     }
+    var showAutoApplyPrompt by remember(activeWorkspaceId) {
+        mutableStateOf(
+            prefs.getBoolean("auto_apply_prompt_pending", false) &&
+                !prefs.getBoolean("auto_apply_prompt_seen", false)
+        )
+    }
 
     SideEffect {
         val window = (context as? ComponentActivity)?.window
@@ -285,7 +291,14 @@ private fun HumzaCareerApp(
                 MainTab.STUDIO -> StudioScreen(
                     prefs = prefs,
                     onAi = runAi,
-                    onSave = { key, value -> prefs.edit().putString(key, value).apply() }
+                    onSave = { key, value -> prefs.edit().putString(key, value).apply() },
+                    onResumeReady = {
+                        prefs.edit()
+                            .putBoolean("resume_ready", true)
+                            .putBoolean("auto_apply_prompt_pending", true)
+                            .apply()
+                        showAutoApplyPrompt = true
+                    }
                 )
                 MainTab.SETTINGS -> SettingsScreen(
                     prefs = prefs,
@@ -346,11 +359,35 @@ private fun HumzaCareerApp(
                 .putString("profile_skills", answers["skills"].orEmpty())
                 .putString("resume_choice", answers["resume_choice"].orEmpty())
                 .putString("resume_source_text", answers["resume_text"].orEmpty())
+                .putString("resume_attachment_uri", answers["resume_file_uri"].orEmpty())
+                .putString("resume_attachment_name", answers["resume_file_name"].orEmpty())
+                .putString("resume_attachment_mime", answers["resume_file_mime"].orEmpty())
                 .putBoolean("onboarding_complete", true)
                 .apply()
+            val hasExistingResume = answers["resume_choice"] == "I already have a resume" &&
+                (answers["resume_text"].orEmpty().isNotBlank() || answers["resume_file_uri"].orEmpty().isNotBlank())
+            prefs.edit()
+                .putBoolean("resume_ready", hasExistingResume)
+                .putBoolean("auto_apply_prompt_pending", hasExistingResume)
+                .apply()
+            showAutoApplyPrompt = hasExistingResume
             profileName = answers["name"].orEmpty()
             onboardingDone = true
             selectedTab = MainTab.STUDIO.name
+        }
+    } else if (showAutoApplyPrompt) {
+        HcoAutoApplyPrompt(
+            initialEnabled = prefs.getBoolean("auto_apply_enabled", false),
+            initialPlatforms = prefs.getStringSet("auto_apply_platforms", emptySet()) ?: emptySet()
+        ) { enabled, platforms ->
+            prefs.edit()
+                .putBoolean("auto_apply_enabled", enabled)
+                .putStringSet("auto_apply_platforms", platforms)
+                .putBoolean("auto_apply_prompt_seen", true)
+                .putBoolean("auto_apply_prompt_pending", false)
+                .apply()
+            showAutoApplyPrompt = false
+            if (enabled) selectedTab = MainTab.DISCOVER.name
         }
     }
     }
@@ -1029,7 +1066,8 @@ private fun EmptyState(
 private fun StudioScreen(
     prefs: android.content.SharedPreferences,
     onAi: (String, (String) -> Unit) -> Unit,
-    onSave: (String, String) -> Unit
+    onSave: (String, String) -> Unit,
+    onResumeReady: () -> Unit
 ) {
     var section by rememberSaveable { mutableStateOf("Resumes") }
     Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 18.dp)) {
@@ -1047,7 +1085,7 @@ private fun StudioScreen(
         }
         Spacer(Modifier.height(4.dp))
         when (section) {
-            "Resumes" -> ResumeStudio(prefs, onAi, onSave)
+            "Resumes" -> ResumeStudio(prefs, onAi, onSave, onResumeReady)
             "Interview lab" -> InterviewStudio(onAi)
             else -> SkillsStudio(prefs, onSave, onAi)
         }
@@ -1058,7 +1096,8 @@ private fun StudioScreen(
 private fun ResumeStudio(
     prefs: android.content.SharedPreferences,
     onAi: (String, (String) -> Unit) -> Unit,
-    onSave: (String, String) -> Unit
+    onSave: (String, String) -> Unit,
+    onResumeReady: () -> Unit
 ) {
     var profile by rememberSaveable { mutableStateOf("Data Analytics / BI") }
     val prefix = if (profile.startsWith("Data")) "resume_analytics_" else "resume_qa_"
@@ -1100,6 +1139,7 @@ private fun ResumeStudio(
                     )
                 } ?: error("Unable to open the selected file.")
                 statusMessage = "Resume PDF exported. Review it before applying."
+                onResumeReady()
             }.onFailure { statusMessage = "PDF export failed: ${it.message}" }
         }
     }
@@ -1138,6 +1178,7 @@ private fun ResumeStudio(
                     Button(onClick = {
                         listOf("name" to name, "email" to email, "phone" to phone, "location" to location, "education" to education, "summary" to summary, "skills" to skills, "projects" to projects, "certifications" to certifications, "source_text" to resumeSourceText).forEach { (key, value) -> onSave(prefix + key, value) }
                         statusMessage = "${profile} profile saved on this device."
+                        onResumeReady()
                     }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(12.dp)) {
                         Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(5.dp)); Text("Save profile", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }

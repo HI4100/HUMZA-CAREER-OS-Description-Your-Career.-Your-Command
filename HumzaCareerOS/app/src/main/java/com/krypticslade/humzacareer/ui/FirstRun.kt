@@ -1,5 +1,16 @@
 package com.krypticslade.humzacareer.ui
 
+import android.content.Intent
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
@@ -113,6 +124,53 @@ fun HcoOnboardingScreen(
     var resumeText by remember { mutableStateOf("") }
     val roleOptions = listOf("Data Analyst", "Business Analyst", "Power BI / BI", "Software QA", "AI Operations", "Developer", "Other")
 
+    val context = LocalContext.current
+    var resumeFileUri by remember { mutableStateOf("") }
+    var resumeFileName by remember { mutableStateOf("") }
+    var resumeFileMime by remember { mutableStateOf("") }
+    var resumeFileMessage by remember { mutableStateOf("") }
+    val resumeFilePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+                val cursor = context.contentResolver.query(
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME),
+                    null,
+                    null,
+                    null
+                )
+                val displayName = cursor?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                } ?: "Resume document"
+                val mime = context.contentResolver.getType(uri).orEmpty()
+                val importedText = if (mime == "text/plain" || displayName.endsWith(".txt", true)) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                        it.readText().take(100_000)
+                    }.orEmpty()
+                } else ""
+                resumeFileUri = uri.toString()
+                resumeFileName = displayName
+                resumeFileMime = mime
+                if (importedText.isNotBlank()) resumeText = importedText
+                resumeFileMessage = if (importedText.isNotBlank()) {
+                    "Text imported locally. Review it before using it."
+                } else {
+                    "File attached locally. PDF/DOCX text extraction and parsing will be added in the resume-import phase; review and complete the fields manually for now."
+                }
+            }.onFailure {
+                resumeFileMessage = "Could not read this file: ${it.message ?: "unsupported document"}"
+            }
+        }
+    }
+
     Column(
         Modifier.fillMaxSize().background(Ink).padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -129,7 +187,7 @@ fun HcoOnboardingScreen(
             trackColor = PanelSoft
         )
         Column(
-            Modifier.weight(1f),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when (page) {
@@ -192,8 +250,26 @@ fun HcoOnboardingScreen(
                         )
                     }
                     if (resumeChoice == "I already have a resume") {
-                        HcoInput(resumeText, { resumeText = it }, "Paste resume text (optional)", minLines = 5)
-                        Text("You can still edit each section and export a fresh PDF in Career Studio.", color = TextMuted, fontSize = 10.sp)
+                        OutlinedButton(
+                            onClick = {
+                                resumeFilePicker.launch(
+                                    arrayOf(
+                                        "application/pdf",
+                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                        "application/msword",
+                                        "text/plain"
+                                    )
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Emerald)
+                        ) { Text(if (resumeFileName.isBlank()) "Choose PDF / DOCX / TXT resume" else "Replace resume file", color = Emerald) }
+                        if (resumeFileName.isNotBlank()) {
+                            Text("Attached: $resumeFileName", color = TextPrimary, fontSize = 11.sp)
+                        }
+                        if (resumeFileMessage.isNotBlank()) Text(resumeFileMessage, color = TextMuted, fontSize = 10.sp)
+                        HcoInput(resumeText, { resumeText = it }, "Paste / edit resume text (optional)", minLines = 5)
+                        Text("Your chosen file stays on this device as a private document reference. Text files can be imported directly; other formats remain attached for manual review.", color = TextMuted, fontSize = 10.sp)
                     } else {
                         Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
                             Text(
@@ -228,7 +304,10 @@ fun HcoOnboardingScreen(
                             "experience" to experience.trim(),
                             "skills" to skills.trim(),
                             "resume_choice" to resumeChoice,
-                            "resume_text" to resumeText.trim()
+                            "resume_text" to resumeText.trim(),
+                            "resume_file_uri" to resumeFileUri,
+                            "resume_file_name" to resumeFileName,
+                            "resume_file_mime" to resumeFileMime
                         )
                     )
                 },
@@ -308,4 +387,84 @@ fun HcoWorkspaceUnlockScreen(
             ) { Text("Unlock workspace", fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+
+@Composable
+fun HcoAutoApplyPrompt(
+    initialEnabled: Boolean,
+    initialPlatforms: Set<String>,
+    onSave: (Boolean, Set<String>) -> Unit
+) {
+    val platforms = listOf("LinkedIn", "Internshala", "Indeed", "Naukri", "Wellfound", "Unstop", "Cutshort")
+    var enabled by remember { mutableStateOf(initialEnabled) }
+    var selected by remember {
+        mutableStateOf(
+            initialPlatforms.ifEmpty { setOf("LinkedIn", "Internshala", "Indeed", "Naukri") }
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = { onSave(false, emptySet()) },
+        containerColor = Panel,
+        title = {
+            Text("Auto-Apply setup", color = TextPrimary, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "Your resume workspace is ready. Choose the job platforms you want HCO to include in your application workflow.",
+                    color = TextMuted,
+                    fontSize = 12.sp
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Enable Auto-Apply workflow", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("You remain in control of every final submission.", color = TextMuted, fontSize = 10.sp)
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = enabled,
+                        onCheckedChange = { enabled = it }
+                    )
+                }
+                platforms.chunked(2).forEach { group ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        group.forEach { platform ->
+                            FilterChip(
+                                selected = platform in selected,
+                                onClick = {
+                                    selected = if (platform in selected) selected - platform else selected + platform
+                                },
+                                label = { Text(platform, fontSize = 10.sp) }
+                            )
+                        }
+                    }
+                }
+                Surface(color = PanelSoft, shape = RoundedCornerShape(12.dp)) {
+                    Text(
+                        "Connection status will be shown honestly. Selecting a platform does not sign in or connect an account. HCO will use supported, authorized connections where available; otherwise it will prepare your application, open the official apply page, and track the result after you confirm it. No CAPTCHA, bot-check or platform restriction bypass.",
+                        Modifier.padding(11.dp),
+                        color = TextMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(enabled, selected) },
+                enabled = !enabled || selected.isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
+            ) { Text("Save Auto-Apply setup") }
+        },
+        dismissButton = {
+            TextButton(onClick = { onSave(false, emptySet()) }) {
+                Text("Not now", color = TextMuted)
+            }
+        }
+    )
 }
