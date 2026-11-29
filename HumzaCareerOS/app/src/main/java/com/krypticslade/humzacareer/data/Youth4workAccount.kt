@@ -328,6 +328,23 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
         )
     }
 
+    fun setNativeAutoApply(enabled: Boolean): String {
+        check(isConnected) { "Connect your Youth4work account before changing provider settings." }
+        val raw = authenticatedPost(
+            "/mcp/api/v1/tools/update_settings",
+            JSONObject().put("auto_apply", enabled).toString()
+        )
+        val response = unwrapToolResult(JSONObject(raw))
+        if (response.has("success") && !response.optBoolean("success")) {
+            throw IllegalStateException(
+                response.optString("message").ifBlank { "Youth4work did not confirm the setting change." }
+            )
+        }
+        return response.optString("message").ifBlank {
+            "Youth4work accepted the setting request. Check your Youth4work profile settings to verify the final state."
+        }
+    }
+
     fun disconnectOnThisDevice() {
         val stored = readSecureState()
         writeSecureState(JSONObject().put("client_id", stored.optString("client_id")))
