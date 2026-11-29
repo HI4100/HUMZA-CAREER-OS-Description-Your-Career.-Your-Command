@@ -12,6 +12,19 @@ object ApplicationWorkflow {
     fun requiresSubmissionEvidence(targetStatus: String): Boolean =
         targetStatus == "Submitted"
 
+    fun canPrepare(currentStatus: String): Boolean =
+        currentStatus in setOf("Discovered", "Shortlisted", "Preparing", "Awaiting Approval", "Follow-up Required")
+
+    fun canMoveToApproval(currentStatus: String): Boolean =
+        currentStatus == "Preparing" || currentStatus == "Awaiting Approval"
+
+    fun canOpenOfficialApplyPage(applicationUrl: String): Boolean =
+        applicationUrl.startsWith("https://", ignoreCase = true) ||
+            applicationUrl.startsWith("http://", ignoreCase = true)
+
+    fun isSubmissionStage(status: String): Boolean =
+        status in postSubmissionStages
+
     fun canMove(currentStatus: String, targetStatus: String): Boolean {
         if (currentStatus == targetStatus) return true
         if (targetStatus == "Submitted") {
