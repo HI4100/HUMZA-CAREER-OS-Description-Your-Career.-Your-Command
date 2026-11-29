@@ -24,7 +24,8 @@ This is the current development release lane. Do not treat the branch as release
 - Public job discovery through Youth4work, Jobicy, Remotive and Remote OK, supported Greenhouse / Lever / Ashby boards, RSS and manual/share imports.
 - Supabase multi-user accounts and optional cloud sync for application and interview records, protected with RLS.
 - Dedicated interview tracking and notifications.
-- Youth4work OAuth connection, explicit approval for individual applications, and provider application-history sync.
+- Youth4work OAuth connection with visible granted scopes, explicit approval for individual applications, user-confirmed resume upload to its profile, native provider auto-apply controls and provider application-history sync.
+- A Platform Connections & Permissions Centre with account-creation guidance and a clear explanation of which services offer real HCO authorization versus official-page handoff.
 - Profile-aware match estimates, resume-to-job keyword coverage and conservative risk indicators.
 - INR stipend normalization for clearly labeled amounts and pay periods.
 - Company/listing source signals and warnings.
