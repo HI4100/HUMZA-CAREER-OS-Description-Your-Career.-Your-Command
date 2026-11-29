@@ -18,6 +18,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -199,9 +200,7 @@ fun Youth4workAccountCard(
                             scope.launch {
                                 val result = runCatching {
                                     withContext(Dispatchers.IO) {
-                                        val bytes = context.contentResolver.openInputStream(uri)
-                                            ?.use { it.readBytes() }
-                                            ?: error("The selected file could not be read.")
+                                        val bytes = readSelectedFile(context, uri)
                                         repository.uploadResume(fileName, bytes)
                                     }
                                 }
@@ -237,4 +236,22 @@ private fun readDisplayName(context: Context, uri: Uri): String {
         }
     }.getOrNull()
     return name?.takeIf { it.isNotBlank() } ?: "resume.pdf"
+}
+
+private fun readSelectedFile(context: Context, uri: Uri): ByteArray {
+    val output = java.io.ByteArrayOutputStream()
+    val input = context.contentResolver.openInputStream(uri)
+        ?: error("The selected file could not be read.")
+    input.use { stream ->
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val count = stream.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= 5 * 1024 * 1024) { "Choose a resume file smaller than 5 MB." }
+            output.write(buffer, 0, count)
+        }
+    }
+    return output.toByteArray()
 }
