@@ -1,9 +1,9 @@
-# HUMZA CAREER OS — HCO 2.0 Launch Edition
+# HUMZA CAREER OS — HCO 3.0 Security & Multi-user Edition
 
 **Tagline:** Your Career. Your Command.  
 **Creator credit:** Made by Humza Warsi (Kryptic Slade) ✨✨  
-**Release lane:** release/2.0-launch-edition  
-**Android version target:** 2.0.0 (versionCode 4)  
+**Release lane:** release/3.0-security-multiuser  
+**Android version target:** 3.0.0 (versionCode 5)  
 **Status:** Development release branch; CI and device validation are release gates.
 
 HCO is an offline-first Android career workspace. A feature is not complete merely because a screen or button exists: its behavior must be implemented, tested, and accurately described. This document separates source-level capabilities from release acceptance.
@@ -14,7 +14,7 @@ HCO is an offline-first Android career workspace. A feature is not complete mere
 - Native Kotlin and Jetpack Compose Android application.
 - White and emerald default palette, with Light, Dark and System appearance modes persisted.
 - Animated welcome sequence and creator credit.
-- Dashboard, five primary navigation destinations, responsive cards and guided empty states.
+- Dashboard, six primary navigation destinations, responsive cards and guided empty states.
 - Resume-first onboarding: upload PDF, DOCX or TXT and extract text locally; review detected fields before saving.
 - Guided resume creation when no resume is available.
 - Role and work-style choices through selectable controls.
@@ -62,21 +62,35 @@ HCO is an offline-first Android career workspace. A feature is not complete mere
 - Run Android Lint and review security / privacy findings.
 - Do not mark the phase accepted while any advertised feature is broken or unverified.
 
-## Phase 3 — Security and multi-user architecture
+## Phase 3 — Security, multi-user accounts and career continuity
 
-### Current foundation
-- Separate local workspaces with distinct app-private databases, preferences and AI-key namespaces.
-- Optional workspace PIN protection and workspace switching.
-- AI API keys encrypted at rest using Android Keystore.
+### Implemented in the Phase 3 source branch
+- Workspace-specific Supabase email/password sign-up, sign-in, sign-out and password-reset request.
+- Supabase token refresh and workspace-specific Android Keystore AES-GCM encrypted refresh-token storage.
+- SQL migration for user-owned application and interview tables with RLS policies binding every row to auth.uid().
+- Optional cloud sync of application/job and interview records, stable cross-device IDs, timestamps, soft-delete tombstones, conflict comparison and 12-hour network-aware background sync.
+- Local SQLite remains available offline. Original resume files and extracted resume text stay on-device and are not uploaded.
+- Dedicated Interviews destination: schedule and manage interviews, link them to applications, store meeting details, interviewer, preparation notes, feedback and outcomes, mark completed and open secure meeting links.
+- Daily worker checks interviews due within 24 hours, follow-ups and job deadlines.
+- Multi-source public discovery from Youth4work, Jobicy, Remotive and Remote OK, plus saved Greenhouse, Lever and Ashby boards and user-configured RSS feeds.
+- Public-source attribution, original listing links, deduplication, profile match estimates, caching, four-page Youth4work results and periodic refresh.
+- Youth4work OAuth 2.1 authorization-code + PKCE account connection, encrypted tokens per workspace and token refresh.
+- Explicitly approved one-job Youth4work application through the provider apply_job API; HCO records Submitted only when the provider confirms applied=true.
+- Sync of the signed-in user's Youth4work application history into the HCO pipeline with provider confirmation evidence.
 
-### Still required
-- Automated cross-workspace isolation tests for resumes, jobs, settings, credentials, notes and activity.
-- Workspace rename, export, deletion and recovery behavior review.
-- Encrypted backup and restore with integrity validation.
-- Account authentication, server-side authorization and optional cloud synchronization are not implemented.
-- No admin companion has access to private user records. Any future sharing must be consent-based and permission-scoped.
+### Capability boundaries and owner setup still required
+- "All jobs" cannot be guaranteed. HCO aggregates the supported public feeds and saved sources. Private portals, closed listings, login-only search and unsupported boards are excluded.
+- Direct submission is implemented only for the authorized Youth4work path. Other sources still use official employer pages, optional Autofill and user-confirmed submission evidence.
+- Youth4work apply is one job per action and requires a separate user confirmation; the provider documents a cap of 25 applications per rolling 24 hours.
+- Apply `supabase/migrations/20261129_hco_phase3_multiuser.sql` in the owner's Supabase SQL Editor.
+- Add `HCO_SUPABASE_URL` and `HCO_SUPABASE_ANON_KEY` to ignored local.properties or the build environment. Use only the public anon/publishable key; never embed a service-role key.
+- Confirm Supabase email verification and password-reset settings.
+- Test RLS using two accounts: each must be unable to read, update or delete the other's data.
+- Test two-device sync, tombstones, concurrent edits, token refresh, offline recovery and sign-out.
+- Test Youth4work OAuth, job search, one approved application and provider-history sync using the owner's own account.
+- Workspace export/recovery, encrypted full-device backup and account deletion/recovery are not completed.
 
-**Exit gate:** isolation tests and recovery tests pass; any cloud service is opt-in, least-privilege and independently security reviewed.
+**Exit gate:** CI tests, Android Lint and APK assembly pass; SQL is applied by the owner; two-account RLS and two-device tests pass; provider OAuth/apply has been tested; no high-severity security issue remains.
 
 ## Phase 4 — Quality assurance and public release
 
@@ -105,8 +119,9 @@ HCO is an offline-first Android career workspace. A feature is not complete mere
 8. Never share the release keystore or its password in chat.
 
 ## Current next actions
-1. Finish the HCO 2.0 CI build and repair any failures.
-2. Review Lint and regression test results.
-3. Run the physical-device smoke checklist.
-4. Close remaining Phase 2 defects and record limitations.
-5. Advance to Phase 3 only after Phase 2's exit criteria are satisfied.
+1. Run Phase 3 unit tests, Android Lint and debug APK assembly on release/3.0-security-multiuser.
+2. Apply the Supabase migration and add the public project URL and anon key locally.
+3. Verify Youth4work OAuth, search, one-job apply and application-history sync with the account owner.
+4. Run two-account RLS isolation and two-device sync tests.
+5. Complete physical-device regression, export/recovery and privacy review.
+6. Configure production signing only with the owner's locally held release keystore.
