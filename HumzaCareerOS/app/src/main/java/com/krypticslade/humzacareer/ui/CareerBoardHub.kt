@@ -363,7 +363,23 @@ fun CareerBoardHub(
     }
 
     if (showQueue) {
-        AutoApplyQueueDialog(queue, resumeReady, onDismiss = { showQueue = false }, onOpenUrl = onOpenUrl, onUpdate = onUpdate)
+        val profileSummary = listOf(
+            prefs.getString("profile_name", "").orEmpty(),
+            prefs.getString("profile_education", "").orEmpty(),
+            prefs.getString("profile_experience", "").orEmpty(),
+            prefs.getString("profile_skills", "").orEmpty(),
+            prefs.getString("profile_summary", "").orEmpty(),
+            prefs.getString("resume_source_text", "").orEmpty()
+        ).joinToString("\n").take(12000)
+        AutoApplyQueueDialog(
+            items = queue,
+            resumeReady = resumeReady,
+            profileSummary = profileSummary,
+            onDismiss = { showQueue = false },
+            onOpenUrl = onOpenUrl,
+            onUpdate = onUpdate,
+            onAi = onAi
+        )
     }
     if (showAddDialog) {
         AddCareerOpportunityDialog(
@@ -426,48 +442,181 @@ private fun CareerOpportunityCard(
 private fun AutoApplyQueueDialog(
     items: List<Opportunity>,
     resumeReady: Boolean,
+    profileSummary: String,
     onDismiss: () -> Unit,
     onOpenUrl: (String) -> Unit,
-    onUpdate: (Opportunity) -> Unit
+    onUpdate: (Opportunity) -> Unit,
+    onAi: (String, (String) -> Unit) -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Panel,
-        title = { Text("Application queue", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 550.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Choose a listing. HCO records preparation and opens its official application form. You review the answers and submit on the employer's site.",
-                    color = TextMuted, fontSize = 15.sp, lineHeight = 18.sp)
-                if (!resumeReady) Text("Save a resume in Career Studio first.", color = Amber, fontSize = 15.sp)
-                if (items.isEmpty()) Text("No listings are ready yet.", color = TextMuted, fontSize = 15.sp)
-                items.forEach { item ->
-                    Surface(color = PanelSoft, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Line)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text(item.role, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text(item.company + " · " + item.source, color = TextMuted, fontSize = 16.sp)
-                            Text(if (item.matchScore > 0) item.matchScore.toString() + "% profile match" else "No match score available",
-                                color = Emerald, fontSize = 16.sp)
-                            Text(if (item.riskLevel == "High risk") item.riskNotes else "Verify employer, eligibility, pay and terms before applying.",
-                                color = if (item.riskLevel == "High risk") RedSoft else TextMuted, fontSize = 15.sp)
-                            Button(
-                                onClick = {
-                                    onUpdate(item.copy(
-                                        status = "Awaiting Approval",
-                                        notes = (item.notes + "\nPrepared in HCO. External submission must be completed and confirmed by the candidate.").trim().take(4000)
-                                    ))
-                                    onOpenUrl(item.url)
-                                },
-                                enabled = resumeReady && item.url.startsWith("https://"),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
-                            ) { Text("Prepare & open official application", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+    var activeJob by remember { mutableStateOf<Opportunity?>(null) }
+    val selected = activeJob
+    if (selected != null) {
+        JobPreparationDialog(
+            item = selected,
+            profileSummary = profileSummary,
+            onDismiss = { activeJob = null },
+            onOpenUrl = onOpenUrl,
+            onUpdate = onUpdate,
+            onAi = onAi
+        )
+    } else {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            containerColor = Panel,
+            title = { Text("Application queue", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 570.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "HCO prepares a tailored application pack, then opens the employer's official form. Review every answer and submit yourself unless a supported authorized connection is available.",
+                        color = TextMuted, fontSize = 16.sp, lineHeight = 21.sp
+                    )
+                    if (!resumeReady) Text("Save a resume in Career Studio first.", color = Amber, fontSize = 16.sp)
+                    if (items.isEmpty()) Text("No listings are ready yet.", color = TextMuted, fontSize = 16.sp)
+                    items.forEach { item ->
+                        Surface(color = PanelSoft, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Line)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(item.role, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text(item.company + " · " + item.source, color = TextMuted, fontSize = 15.sp)
+                                Text(if (item.matchScore > 0) item.matchScore.toString() + "% profile match" else "No match score available",
+                                    color = Emerald, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (item.riskLevel == "High risk") item.riskNotes
+                                    else "Employer, eligibility, compensation and terms still require your review.",
+                                    color = if (item.riskLevel == "High risk") RedSoft else TextMuted, fontSize = 14.sp
+                                )
+                                Button(
+                                    onClick = { activeJob = item },
+                                    enabled = resumeReady && item.url.startsWith("https://"),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                                    shape = RoundedCornerShape(13.dp)
+                                ) { Text("Prepare application pack", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                            }
                         }
                     }
                 }
+            },
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = Emerald, fontSize = 15.sp) } }
+        )
+    }
+}
+
+@Composable
+private fun JobPreparationDialog(
+    item: Opportunity,
+    profileSummary: String,
+    onDismiss: () -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onUpdate: (Opportunity) -> Unit,
+    onAi: (String, (String) -> Unit) -> Unit
+) {
+    val context = LocalContext.current
+    var draft by remember(item.id) { mutableStateOf(item.coverLetter) }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Panel,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Prepare application", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(item.role + " · " + item.company, color = TextMuted, fontSize = 14.sp)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = Emerald) } }
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 590.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(color = PanelSoft, shape = RoundedCornerShape(13.dp), border = BorderStroke(1.dp, Line)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("PROFILE MATCH: " + item.matchScore + "%", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Source: " + item.source + " · " + item.location, color = TextMuted, fontSize = 13.sp)
+                        Text("Stipend: " + item.stipend + " · Duration: " + item.duration, color = TextMuted, fontSize = 13.sp)
+                        Text("Review warning: " + item.riskLevel, color = if (item.riskLevel == "High risk") RedSoft else Amber, fontSize = 13.sp)
+                    }
+                }
+                Text(
+                    "HCO uses only the profile information you have saved. It will not invent qualifications, projects, experience or achievements.",
+                    color = TextMuted, fontSize = 14.sp, lineHeight = 19.sp
+                )
+                Button(
+                    onClick = {
+                        loading = true
+                        message = "Generating a truthful draft with your configured AI provider…"
+                        val prompt = "Write a concise, job-specific cover letter for " + item.role + " at " + item.company +
+                            ". Candidate profile (user-provided): " + profileSummary +
+                            ". Job description: " + item.description.take(12000) +
+                            ". Do not invent experience, metrics, certifications, skills, eligibility or achievements. Use only evidence in the profile. If a detail is missing, omit it. Return only the letter."
+                        onAi(prompt) { result ->
+                            draft = result
+                            loading = false
+                            message = if (result.startsWith("AI ERROR:")) "Draft unavailable. Check the AI connection in Settings." else "Draft generated. Review and edit it before use."
+                            if (!result.startsWith("AI ERROR:")) {
+                                onUpdate(item.copy(coverLetter = result, status = if (item.status == "Discovered" || item.status == "Shortlisted") "Preparing" else item.status))
+                            }
+                        }
+                    },
+                    enabled = !loading && profileSummary.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald),
+                    shape = RoundedCornerShape(13.dp)
+                ) {
+                    if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Emerald, strokeWidth = 2.dp)
+                    else Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Emerald)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (loading) "Preparing draft…" else "Generate tailored cover letter", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+                if (draft.isNotBlank()) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 5,
+                        maxLines = 10,
+                        label = { Text("Review and edit cover letter") },
+                        textStyle = androidx.compose.ui.text.TextStyle(color = TextPrimary, fontSize = 15.sp),
+                        colors = careerHubFieldColors()
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HCO cover letter", draft))
+                            message = "Cover letter copied."
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, Line),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text("Copy cover letter", color = TextPrimary, fontSize = 15.sp) }
+                }
+                if (message.isNotBlank()) Text(message, color = if (message.contains("unavailable")) Amber else Emerald, fontSize = 14.sp)
+                Text(
+                    "The next step opens the saved HTTPS application URL. HCO does not bypass logins, CAPTCHAs or platform controls, and does not claim a submission happened.",
+                    color = TextMuted, fontSize = 13.sp, lineHeight = 18.sp
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val note = "HCO preparation completed. Review the official form and personally verify any submission."
+                    onUpdate(item.copy(
+                        status = "Awaiting Approval",
+                        coverLetter = draft,
+                        notes = (item.notes + "\n" + note).trim().take(4000)
+                    ))
+                    onOpenUrl(item.url)
+                    onDismiss()
+                },
+                enabled = item.url.startsWith("https://"),
+                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
+            ) { Text("Open official application", fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Back to queue", color = TextMuted) } }
     )
 }
 
