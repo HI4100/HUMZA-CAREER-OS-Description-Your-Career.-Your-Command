@@ -18,17 +18,36 @@ object OpportunityIntelligence {
         "security deposit", "refundable deposit", "joining fee"
     )
 
-    /** Returns a heuristic percentage in the documented 10..95 display range. */
-    fun estimateMatch(role: String, description: String, location: String): Int {
-        val text = "$role $description".lowercase(Locale.ROOT)
-        val rolePoints = targetTerms.count { term -> text.contains(term) }.coerceAtMost(6) * 9
-        val locationPoints = if (
-            location.contains("mumbai", ignoreCase = true) ||
-            location.contains("remote", ignoreCase = true) ||
-            location.contains("india", ignoreCase = true)
-        ) 20 else 8
-        val internshipPoints = if (text.contains("intern")) 18 else 5
-        return (rolePoints + locationPoints + internshipPoints + 8).coerceIn(10, 95)
+    /** Returns a transparent profile-aware heuristic, not a promise of eligibility. */
+    fun estimateMatch(
+        role: String,
+        description: String,
+        location: String,
+        targetRoles: List<String> = emptyList(),
+        skills: List<String> = emptyList(),
+        preferredLocation: String = ""
+    ): Int {
+        val listing = "$role $description".lowercase(Locale.ROOT)
+        val targets = targetRoles.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() }
+        val skillTerms = skills.flatMap { it.split(',', ';', '\n') }
+            .map { it.trim().lowercase(Locale.ROOT) }.filter { it.length >= 2 }
+        val roleMatches = targets.count { target ->
+            listing.contains(target) || target.split(Regex("\\s+")).filter { it.length > 2 }.any(listing::contains)
+        }.coerceAtMost(5)
+        val skillMatches = skillTerms.count(listing::contains).coerceAtMost(5)
+        val fallbackMatches = if (targets.isEmpty() && skillTerms.isEmpty()) {
+            targetTerms.count(listing::contains).coerceAtMost(4)
+        } else 0
+        val fitPoints = roleMatches * 10 + skillMatches * 5 + fallbackMatches * 7
+        val locationPoints = when {
+            preferredLocation.isBlank() -> if (location.contains("remote", true)) 15 else 8
+            location.contains("remote", true) -> 18
+            preferredLocation.split(',', '/', ';').map { it.trim() }.filter { it.length > 2 }
+                .any { location.contains(it, true) } -> 20
+            else -> 4
+        }
+        val internshipPoints = if (listing.contains("intern")) 12 else 4
+        return (18 + fitPoints + locationPoints + internshipPoints).coerceIn(10, 95)
     }
 
     /**

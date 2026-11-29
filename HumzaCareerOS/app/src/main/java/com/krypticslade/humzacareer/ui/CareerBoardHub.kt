@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -130,7 +131,7 @@ fun CareerBoardHub(
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
             singleLine = true,
             shape = RoundedCornerShape(15.dp),
-            colors = fieldColors()
+            colors = careerHubFieldColors()
         )
         Spacer(Modifier.height(12.dp))
         LazyColumn(
@@ -238,7 +239,7 @@ fun CareerBoardHub(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 group.forEach { platform ->
                                     OutlinedButton(
-                                        onClick = { onOpenUrl(portalSearchUrl(platform, suggestedQuery + " internship")) },
+                                        onClick = { onOpenUrl(careerPortalSearchUrl(platform, suggestedQuery + " internship")) },
                                         modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                                         border = BorderStroke(1.dp, Line),
                                         shape = RoundedCornerShape(11.dp)
@@ -302,10 +303,10 @@ fun CareerBoardHub(
                     Text("Paste the company's official hosted job-board URL. HCO detects the provider automatically.",
                         color = TextMuted, fontSize = 13.sp)
                     OutlinedTextField(boardName, { boardName = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Company name") }, singleLine = true, colors = fieldColors())
+                        label = { Text("Company name") }, singleLine = true, colors = careerHubFieldColors())
                     OutlinedTextField(boardUrl, { boardUrl = it }, modifier = Modifier.fillMaxWidth(),
                         label = { Text("Official career-board URL") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = fieldColors())
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = careerHubFieldColors())
                     Text("Greenhouse · Lever · Ashby", color = TextMuted, fontSize = 12.sp)
                     if (boardError.isNotBlank()) Text(boardError, color = RedSoft, fontSize = 12.sp)
                 }
@@ -461,12 +462,12 @@ private fun AddCareerOpportunityDialog(
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(company, { company = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Company") }, colors = fieldColors())
-                OutlinedTextField(role, { role = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Role") }, colors = fieldColors())
-                OutlinedTextField(location, { location = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Location") }, colors = fieldColors())
-                OutlinedTextField(stipend, { stipend = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Stipend (optional)") }, colors = fieldColors())
-                OutlinedTextField(url, { url = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Official apply URL") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = fieldColors())
-                OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Job description / notes") }, minLines = 3, colors = fieldColors())
+                OutlinedTextField(company, { company = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Company") }, colors = careerHubFieldColors())
+                OutlinedTextField(role, { role = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Role") }, colors = careerHubFieldColors())
+                OutlinedTextField(location, { location = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Location") }, colors = careerHubFieldColors())
+                OutlinedTextField(stipend, { stipend = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Stipend (optional)") }, colors = careerHubFieldColors())
+                OutlinedTextField(url, { url = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Official apply URL") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = careerHubFieldColors())
+                OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Job description / notes") }, minLines = 3, colors = careerHubFieldColors())
                 if (error.isNotBlank()) Text(error, color = RedSoft, fontSize = 12.sp)
             }
         },
@@ -488,4 +489,31 @@ private fun AddCareerOpportunityDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
     )
+}
+
+@Composable
+private fun careerHubFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = Emerald,
+    unfocusedBorderColor = Line,
+    focusedLabelColor = Emerald,
+    unfocusedLabelColor = TextMuted,
+    focusedTextColor = TextPrimary,
+    unfocusedTextColor = TextPrimary,
+    cursorColor = Emerald,
+    focusedContainerColor = Panel,
+    unfocusedContainerColor = Panel
+)
+
+private fun careerPortalSearchUrl(portal: String, query: String): String {
+    val q = java.net.URLEncoder.encode(query, "UTF-8")
+    return when (portal) {
+        "LinkedIn" -> "https://www.linkedin.com/jobs/search/?keywords=$q&location=India"
+        "Internshala" -> "https://internshala.com/internships/"
+        "Indeed" -> "https://in.indeed.com/jobs?q=$q&l=India"
+        "Naukri" -> "https://www.naukri.com/$q-jobs"
+        "Wellfound" -> "https://wellfound.com/role/r/$q"
+        "Unstop" -> "https://unstop.com/internships"
+        "Cutshort" -> "https://cutshort.io/jobs"
+        else -> "https://www.google.com/search?q=$q+internship+India"
+    }
 }

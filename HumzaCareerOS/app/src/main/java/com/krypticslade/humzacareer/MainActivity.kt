@@ -13,6 +13,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -195,7 +197,7 @@ private fun HumzaCareerApp(
     fun reload() {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                database.getAll() to database.stats()
+                database.getAll().let { rows -> rows to database.stats(rows) }
             }
             opportunities = result.first
             stats = result.second
@@ -237,7 +239,7 @@ private fun HumzaCareerApp(
                         selected = selectedTab == tab.name,
                         onClick = { selectedTab = tab.name },
                         icon = { Icon(icon, contentDescription = tab.title) },
-                        label = { Text(tab.title, fontSize = 10.sp) },
+                        label = { Text(tab.title, fontSize = 14.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Emerald,
                             selectedTextColor = Emerald,
@@ -252,7 +254,7 @@ private fun HumzaCareerApp(
     ) { padding ->
         AnimatedContent(
             targetState = selectedTab,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            transitionSpec = { fadeIn(tween(170)) + scaleIn(initialScale = 0.985f, animationSpec = tween(180)) togetherWith fadeOut(tween(110)) },
             label = "tab_transition",
             modifier = Modifier.padding(padding)
         ) { tab ->
@@ -265,19 +267,29 @@ private fun HumzaCareerApp(
                     onRefresh = { refreshTick++ }
                 )
                 MainTab.DISCOVER -> DiscoverScreen(
+                    prefs = prefs,
                     opportunities = opportunities,
                     sharedText = sharedText,
                     onShareConsumed = onShareConsumed,
                     onAdd = { opportunity ->
                         scope.launch(Dispatchers.IO) { database.insert(opportunity); withContext(Dispatchers.Main) { refreshTick++ } }
                     },
+                    onImportBoardJobs = { jobs ->
+                        scope.launch {
+                            val added = withContext(Dispatchers.IO) {
+                                var count = 0
+                                jobs.forEach { job ->
+                                    if (!database.existsUrl(job.url) && database.insert(job) > 0) count++
+                                }
+                                count
+                            }
+                            refreshTick++
+                            android.widget.Toast.makeText(context, "$added new public-board job(s) imported", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    },
                     onUpdate = { opportunity ->
                         scope.launch(Dispatchers.IO) { database.update(opportunity); withContext(Dispatchers.Main) { refreshTick++ } }
                     },
-                    onStatus = { id, status ->
-                        scope.launch(Dispatchers.IO) { database.updateStatus(id, status); withContext(Dispatchers.Main) { refreshTick++ } }
-                    },
-                    onDelete = { id -> scope.launch(Dispatchers.IO) { database.delete(id); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onOpenUrl = { openUrl(context, it) },
                     onAi = runAi
                 )
@@ -349,30 +361,48 @@ private fun HumzaCareerApp(
         }
     } else if (!onboardingDone) {
         HcoOnboardingScreen(initialName = profileName) { answers ->
-            prefs.edit()
-                .putString("profile_name", answers["name"].orEmpty())
-                .putString("profile_age", answers["age"].orEmpty())
-                .putString("profile_location", answers["location"].orEmpty())
+            val candidateName = answers["name"].orEmpty()
+            val rawResume = answers["resume_text"].orEmpty()
+            val resumePath = answers["resume_file_path"].orEmpty()
+            val resumeReady = resumePath.isNotBlank() || rawResume.isNotBlank() ||
+                answers["education"].orEmpty().isNotBlank() || answers["skills"].orEmpty().isNotBlank()
+            val edit = prefs.edit()
+                .putString("profile_name", candidateName)
+                .putString("profile_email", answers["email"].orEmpty())
+                .putString("profile_phone", answers["phone"].orEmpty())
+                .putString("profile_location", answers["preferred_location"].orEmpty().ifBlank { answers["location"].orEmpty() })
                 .putString("profile_roles", answers["roles"].orEmpty())
                 .putString("profile_work_mode", answers["work_mode"].orEmpty())
                 .putString("profile_education", answers["education"].orEmpty())
                 .putString("profile_experience", answers["experience"].orEmpty())
                 .putString("profile_skills", answers["skills"].orEmpty())
+                .putString("profile_summary", answers["summary"].orEmpty())
                 .putString("resume_choice", answers["resume_choice"].orEmpty())
-                .putString("resume_source_text", answers["resume_text"].orEmpty())
-                .putString("resume_attachment_path", answers["resume_file_path"].orEmpty())
+                .putString("resume_source_text", rawResume)
+                .putString("resume_attachment_path", resumePath)
                 .putString("resume_attachment_name", answers["resume_file_name"].orEmpty())
                 .putString("resume_attachment_mime", answers["resume_file_mime"].orEmpty())
                 .putBoolean("onboarding_complete", true)
-                .apply()
-            val hasExistingResume = answers["resume_choice"] == "I already have a resume" &&
-                (answers["resume_text"].orEmpty().isNotBlank() || answers["resume_file_path"].orEmpty().isNotBlank())
-            prefs.edit()
-                .putBoolean("resume_ready", hasExistingResume)
-                .putBoolean("auto_apply_prompt_pending", hasExistingResume)
-                .apply()
-            showAutoApplyPrompt = hasExistingResume
-            profileName = answers["name"].orEmpty()
+                .putBoolean("resume_ready", resumeReady)
+            val resumeFields = listOf(
+                "name" to candidateName,
+                "email" to answers["email"].orEmpty(),
+                "phone" to answers["phone"].orEmpty(),
+                "location" to answers["location"].orEmpty(),
+                "education" to answers["education"].orEmpty(),
+                "summary" to answers["summary"].orEmpty(),
+                "skills" to answers["skills"].orEmpty(),
+                "projects" to answers["projects"].orEmpty(),
+                "certifications" to answers["certifications"].orEmpty(),
+                "source_text" to rawResume
+            )
+            listOf("resume_analytics_", "resume_qa_").forEach { prefix ->
+                resumeFields.forEach { (key, value) -> edit.putString(prefix + key, value) }
+            }
+            edit.apply()
+            prefs.edit().putBoolean("auto_apply_prompt_pending", resumeReady).apply()
+            showAutoApplyPrompt = resumeReady
+            profileName = candidateName
             onboardingDone = true
             selectedTab = MainTab.STUDIO.name
         }
@@ -422,7 +452,7 @@ private fun ScreenHeader(title: String, subtitle: String, trailing: (@Composable
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-            Text(subtitle, fontSize = 12.sp, color = TextMuted)
+            Text(subtitle, fontSize = 14.sp, color = TextMuted)
         }
         trailing?.invoke()
     }
@@ -458,8 +488,8 @@ private fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                     BrandMark(46)
                     Column(Modifier.weight(1f)) {
-                        Text("HUMZA CAREER OS", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Emerald, letterSpacing = 1.4.sp)
-                        Text("PERSONAL CAREER COMMAND", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                        Text("HUMZA CAREER OS", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Emerald, letterSpacing = 1.4.sp)
+                        Text("PERSONAL CAREER COMMAND", fontSize = 11.sp, color = TextMuted, letterSpacing = 1.2.sp)
                     }
                     IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Analytics, null, tint = TextMuted) }
                 }
@@ -467,7 +497,7 @@ private fun HomeScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(if (name.isBlank()) "Good day." else "Good day, $name.", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text("Your next opportunity starts with one smart move.", color = TextMuted, fontSize = 13.sp)
+                    Text("Your next opportunity starts with one smart move.", color = TextMuted, fontSize = 15.sp)
                 }
             }
             item {
@@ -479,13 +509,13 @@ private fun HomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(color = AccentBorder, shape = RoundedCornerShape(99.dp)) {
-                                Text("CAREER CONTROL", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = Emerald, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text("CAREER CONTROL", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             }
                             Spacer(Modifier.weight(1f))
                             Icon(Icons.Filled.AutoAwesome, null, tint = Emerald, modifier = Modifier.size(22.dp))
                         }
                         Text("Find better.\nApply smarter.", fontSize = 29.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                        Text("Discover, evaluate and manage every opportunity from one private workspace.", fontSize = 12.sp, color = TextMuted)
+                        Text("Discover, evaluate and manage every opportunity from one private workspace.", fontSize = 14.sp, color = TextMuted)
                         Button(onClick = { onNavigate(MainTab.DISCOVER) }, colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(13.dp)) {
                             Text("Explore opportunities", fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(7.dp)); Icon(Icons.Filled.ArrowOutward, null, modifier = Modifier.size(16.dp))
@@ -526,8 +556,8 @@ private fun HomeScreen(
                                     Icon(Icons.Outlined.CalendarMonth, null, tint = Amber, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(item.role, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                        Text("${item.company} · Due ${item.nextFollowUp}", color = TextMuted, fontSize = 11.sp)
+                                        Text(item.role, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                        Text("${item.company} · Due ${item.nextFollowUp}", color = TextMuted, fontSize = 13.sp)
                                     }
                                 }
                             }
@@ -543,9 +573,9 @@ private fun HomeScreen(
             }
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("LOCAL-FIRST · PRIVATE BY DESIGN", fontSize = 9.sp, letterSpacing = 1.sp, color = TextMuted)
+                    Text("LOCAL-FIRST · PRIVATE BY DESIGN", fontSize = 11.sp, letterSpacing = 1.sp, color = TextMuted)
                     Spacer(Modifier.weight(1f))
-                    Text("v1.0.0", fontSize = 10.sp, color = TextMuted)
+                    Text("v1.0.0", fontSize = 12.sp, color = TextMuted)
                 }
             }
         }
@@ -555,8 +585,8 @@ private fun HomeScreen(
 @Composable
 private fun SectionHeading(title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, fontSize = 10.sp, letterSpacing = 1.3.sp, color = Emerald, fontWeight = FontWeight.Bold)
-        Text(subtitle, fontSize = 12.sp, color = TextMuted)
+        Text(title, fontSize = 12.sp, letterSpacing = 1.3.sp, color = Emerald, fontWeight = FontWeight.Bold)
+        Text(subtitle, fontSize = 14.sp, color = TextMuted)
     }
 }
 
@@ -575,7 +605,7 @@ private fun MetricCard(label: String, value: String, icon: androidx.compose.ui.g
                 Box(Modifier.size(6.dp).clip(CircleShape).background(if (highlight) Emerald else Line))
             }
             Text(value, fontSize = 26.sp, color = TextPrimary, fontWeight = FontWeight.Bold)
-            Text(label, fontSize = 11.sp, color = TextMuted)
+            Text(label, fontSize = 13.sp, color = TextMuted)
         }
     }
 }
@@ -585,8 +615,8 @@ private fun QuickAction(title: String, subtitle: String, icon: androidx.compose.
     Surface(modifier = modifier.clickable(onClick = onClick), color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Line)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(icon, null, tint = Emerald, modifier = Modifier.size(20.dp))
-            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = TextMuted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = TextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -595,111 +625,38 @@ private fun QuickAction(title: String, subtitle: String, icon: androidx.compose.
 private fun DailyStep(number: String, title: String, description: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(PanelSoft), contentAlignment = Alignment.Center) {
-            Text(number, color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(number, color = Emerald, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.weight(1f)) {
-            Text(title, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(description, color = TextMuted, fontSize = 10.sp)
+            Text(title, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(description, color = TextMuted, fontSize = 12.sp)
         }
     }
 }
 
 @Composable
 private fun DiscoverScreen(
+    prefs: android.content.SharedPreferences,
     opportunities: List<Opportunity>,
     sharedText: String,
     onShareConsumed: () -> Unit,
     onAdd: (Opportunity) -> Unit,
+    onImportBoardJobs: (List<Opportunity>) -> Unit,
     onUpdate: (Opportunity) -> Unit,
-    onStatus: (Long, String) -> Unit,
-    onDelete: (Long) -> Unit,
     onOpenUrl: (String) -> Unit,
     onAi: (String, (String) -> Unit) -> Unit
 ) {
-    var search by rememberSaveable { mutableStateOf("") }
-    var showAdd by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<Opportunity?>(null) }
-    LaunchedEffect(sharedText) { if (sharedText.isNotBlank()) showAdd = true }
-    val filtered = opportunities.filter {
-        search.isBlank() || listOf(it.company, it.role, it.location, it.description, it.source).any { field -> field.contains(search, true) }
-    }
-
-    Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 18.dp)) {
-        Spacer(Modifier.height(18.dp))
-        ScreenHeader("Discover", "Find openings, then bring the best ones into your tracker") {
-            FilledIconButton(onClick = { showAdd = true }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Emerald, contentColor = OnAccent)) {
-                Icon(Icons.Filled.Add, contentDescription = "Add opportunity")
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        OutlinedTextField(
-            value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search saved opportunities", color = TextMuted) },
-            leadingIcon = { Icon(Icons.Filled.Search, null, tint = TextMuted) },
-            singleLine = true, shape = RoundedCornerShape(15.dp),
-            colors = fieldColors()
-        )
-        Spacer(Modifier.height(14.dp))
-        Text("SEARCH SOURCES", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("LinkedIn", "Internshala", "Indeed", "Naukri", "Wellfound", "Unstop", "Cutshort").forEach { portal ->
-                OutlinedButton(
-                    onClick = { onOpenUrl(portalSearchUrl(portal, "data analyst intern")) },
-                    border = BorderStroke(1.dp, Line),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
-                ) { Text(portal, fontSize = 11.sp) }
-            }
-        }
-        Spacer(Modifier.height(9.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Line)) {
-            Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Security, null, tint = Amber, modifier = Modifier.size(17.dp))
-                Text("Portals open externally. Add/import listings here; no portal credentials or CAPTCHA bypass is used.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("YOUR OPPORTUNITIES", fontSize = 10.sp, color = Emerald, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text("${filtered.size} saved item(s)", fontSize = 12.sp, color = TextMuted)
-            }
-            TextButton(onClick = { showAdd = true }) { Icon(Icons.Filled.Add, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Add listing") }
-        }
-        Spacer(Modifier.height(5.dp))
-        if (filtered.isEmpty()) {
-            EmptyState(
-                icon = Icons.Outlined.CloudDownload,
-                title = if (search.isBlank()) "Your opportunity desk is clear" else "No matching listings",
-                message = if (search.isBlank()) "Search a portal above, then add the real listing here. You can also import from a public RSS feed in Settings." else "Try a broader company, role or keyword search.",
-                actionLabel = "Add opportunity manually",
-                onAction = { showAdd = true }
-            )
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
-                items(filtered, key = { it.id }) { opportunity ->
-                    OpportunityCard(opportunity, onClick = { selected = opportunity })
-                }
-            }
-        }
-    }
-
-    if (showAdd) {
-        AddOpportunityDialog(initialSharedText = sharedText, onDismiss = { showAdd = false; onShareConsumed() }, onSave = { opportunity -> onAdd(opportunity); showAdd = false; onShareConsumed() })
-    }
-    selected?.let { opportunity ->
-        OpportunityDetailDialog(
-            opportunity = opportunity,
-            onDismiss = { selected = null },
-            onUpdate = onUpdate,
-            onStatus = onStatus,
-            onDelete = { onDelete(opportunity.id); selected = null },
-            onOpenUrl = onOpenUrl,
-            onAi = onAi
-        )
-    }
+    CareerBoardHub(
+        prefs = prefs,
+        opportunities = opportunities,
+        sharedText = sharedText,
+        onShareConsumed = onShareConsumed,
+        onAdd = onAdd,
+        onImportBoardJobs = onImportBoardJobs,
+        onUpdate = onUpdate,
+        onOpenUrl = onOpenUrl,
+        onAi = onAi
+    )
 }
 
 @Composable
@@ -713,12 +670,12 @@ private fun OpportunityCard(opportunity: Opportunity, onClick: () -> Unit) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(opportunity.role, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(opportunity.company, color = TextMuted, fontSize = 12.sp)
+                    Text(opportunity.role, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(opportunity.company, color = TextMuted, fontSize = 14.sp)
                 }
                 if (opportunity.matchScore > 0) {
                     Surface(color = AccentSurface, shape = RoundedCornerShape(9.dp)) {
-                        Text("${opportunity.matchScore}% fit", Modifier.padding(horizontal = 9.dp, vertical = 6.dp), color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("${opportunity.matchScore}% fit", Modifier.padding(horizontal = 9.dp, vertical = 6.dp), color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -729,7 +686,7 @@ private fun OpportunityCard(opportunity: Opportunity, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusPill(opportunity.status)
                 Spacer(Modifier.weight(1f))
-                Text(opportunity.source, color = TextMuted, fontSize = 10.sp)
+                Text(opportunity.source, color = TextMuted, fontSize = 12.sp)
                 Spacer(Modifier.width(7.dp))
                 Icon(Icons.Filled.ArrowOutward, null, tint = TextMuted, modifier = Modifier.size(14.dp))
             }
@@ -741,7 +698,7 @@ private fun OpportunityCard(opportunity: Opportunity, onClick: () -> Unit) {
 private fun SmallMeta(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.widthIn(max = 150.dp)) {
         Icon(icon, null, tint = TextMuted, modifier = Modifier.size(13.dp))
-        Text(text, color = TextMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -756,7 +713,7 @@ private fun StatusPill(status: String) {
         else -> TextMuted
     }
     Surface(color = tint.copy(alpha = .12f), shape = RoundedCornerShape(8.dp)) {
-        Text(status.uppercase(Locale.ROOT), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = tint, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+        Text(status.uppercase(Locale.ROOT), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = tint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
     }
 }
 
@@ -779,7 +736,7 @@ private fun AddOpportunityDialog(initialSharedText: String, onDismiss: () -> Uni
         title = { Text("Add opportunity", color = TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("Save a real listing from a portal or company career page.", color = TextMuted, fontSize = 11.sp)
+                Text("Save a real listing from a portal or company career page.", color = TextMuted, fontSize = 13.sp)
                 DarkField(company, { company = it }, "Company name")
                 DarkField(role, { role = it }, "Internship role")
                 DarkField(location, { location = it }, "Location")
@@ -789,7 +746,7 @@ private fun AddOpportunityDialog(initialSharedText: String, onDismiss: () -> Uni
                 DarkField(url, { url = it }, "Application URL", keyboard = KeyboardType.Uri)
                 DarkField(deadline, { deadline = it }, "Deadline (YYYY-MM-DD)")
                 DarkField(description, { description = it }, "Job description / eligibility notes", minLines = 3)
-                if (error.isNotBlank()) Text(error, color = RedSoft, fontSize = 11.sp)
+                if (error.isNotBlank()) Text(error, color = RedSoft, fontSize = 13.sp)
             }
         },
         confirmButton = {
@@ -847,7 +804,7 @@ private fun OpportunityDetailDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(opportunity.role, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text(opportunity.company, color = TextMuted, fontSize = 12.sp)
+                Text(opportunity.company, color = TextMuted, fontSize = 14.sp)
             }
         },
         text = {
@@ -855,9 +812,9 @@ private fun OpportunityDetailDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusPill(opportunity.status)
                     Spacer(Modifier.weight(1f))
-                    if (opportunity.matchScore > 0) Text("${opportunity.matchScore}% rule-based fit estimate", color = Emerald, fontSize = 10.sp)
+                    if (opportunity.matchScore > 0) Text("${opportunity.matchScore}% rule-based fit estimate", color = Emerald, fontSize = 12.sp)
                 }
-                TextButton(onClick = { editing = !editing }) { Text(if (editing) "Close listing editor" else "Edit listing details", color = Emerald, fontSize = 10.sp) }
+                TextButton(onClick = { editing = !editing }) { Text(if (editing) "Close listing editor" else "Edit listing details", color = Emerald, fontSize = 12.sp) }
                 if (editing) {
                     DarkField(editCompany, { editCompany = it }, "Company")
                     DarkField(editRole, { editRole = it }, "Role")
@@ -872,7 +829,7 @@ private fun OpportunityDetailDialog(
                         onUpdate(opportunity.copy(company = editCompany.trim(), role = editRole.trim(), location = editLocation.trim(), stipend = editStipend.trim(), duration = editDuration.trim(), url = editUrl.trim(), deadline = editDeadline.trim(), description = editDescription.trim(), matchScore = OpportunityIntelligence.estimateMatch(editRole, editDescription, editLocation), riskLevel = risk.first, riskNotes = risk.second))
                         editing = false
                         onDismiss()
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(10.dp)) { Text("Save listing changes", fontSize = 11.sp) }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(10.dp)) { Text("Save listing changes", fontSize = 13.sp) }
                 }
                 DetailLine("Location", editLocation)
                 DetailLine("Stipend", editStipend)
@@ -880,31 +837,31 @@ private fun OpportunityDetailDialog(
                 DetailLine("Deadline", editDeadline.ifBlank { "Not specified" })
                 DetailLine("Source", opportunity.source)
                 if (editDescription.isNotBlank() && !editing) {
-                    Text("LISTING DETAILS", color = Emerald, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text(editDescription, color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text("LISTING DETAILS", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(editDescription, color = TextMuted, fontSize = 13.sp, lineHeight = 16.sp)
                 }
                 Surface(color = if (opportunity.riskLevel == "High risk") WarningSurface else PanelSoft, shape = RoundedCornerShape(12.dp)) {
                     Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Security, null, tint = if (opportunity.riskLevel == "High risk") RedSoft else Amber, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("EMPLOYER CHECK: ${opportunity.riskLevel.uppercase(Locale.ROOT)}", color = if (opportunity.riskLevel == "High risk") RedSoft else Amber, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("EMPLOYER CHECK: ${opportunity.riskLevel.uppercase(Locale.ROOT)}", color = if (opportunity.riskLevel == "High risk") RedSoft else Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text(opportunity.riskNotes.ifBlank { "Verify employer and listing independently." }, color = TextMuted, fontSize = 10.sp)
+                        Text(opportunity.riskNotes.ifBlank { "Verify employer and listing independently." }, color = TextMuted, fontSize = 12.sp)
                     }
                 }
                 OutlinedButton(
                     onClick = { onOpenUrl("https://www.google.com/search?q=" + URLEncoder.encode("${opportunity.company} official website internship reviews", "UTF-8")) },
                     modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(10.dp)
-                ) { Icon(Icons.Outlined.Security, null, tint = Emerald, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp)); Text("Research employer externally", color = TextPrimary, fontSize = 10.sp) }
-                Text("APPLICATION STATUS", color = Emerald, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                ) { Icon(Icons.Outlined.Security, null, tint = Emerald, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp)); Text("Research employer externally", color = TextPrimary, fontSize = 12.sp) }
+                Text("APPLICATION STATUS", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Box {
                     OutlinedButton(onClick = { statusExpanded = true }, border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(10.dp)) {
                         Text(opportunity.status, color = TextPrimary); Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.ArrowOutward, null, tint = TextMuted, modifier = Modifier.size(14.dp))
                     }
                     DropdownMenu(expanded = statusExpanded, onDismissRequest = { statusExpanded = false }, modifier = Modifier.heightIn(max = 350.dp).background(Panel)) {
                         ApplicationStatus.all.forEach { state ->
-                            DropdownMenuItem(text = { Text(state, color = TextPrimary, fontSize = 12.sp) }, enabled = ApplicationWorkflow.canMove(opportunity.status, state), onClick = { if (state == "Submitted") { submitAcknowledged = false; confirmSubmit = true } else onStatus(opportunity.id, state); statusExpanded = false })
+                            DropdownMenuItem(text = { Text(state, color = TextPrimary, fontSize = 14.sp) }, enabled = ApplicationWorkflow.canMove(opportunity.status, state), onClick = { if (state == "Submitted") { submitAcknowledged = false; confirmSubmit = true } else onStatus(opportunity.id, state); statusExpanded = false })
                         }
                     }
                 }
@@ -913,7 +870,7 @@ private fun OpportunityDetailDialog(
                 DarkField(confirmation, { confirmation = it }, "Submission confirmation / reference", minLines = 2)
                 if (aiResult.isNotBlank()) {
                     Surface(color = PanelSoft, shape = RoundedCornerShape(12.dp)) {
-                        Text(aiResult, Modifier.padding(11.dp), color = if (aiResult.startsWith("AI ERROR:")) RedSoft else TextPrimary, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text(aiResult, Modifier.padding(11.dp), color = if (aiResult.startsWith("AI ERROR:")) RedSoft else TextPrimary, fontSize = 13.sp, lineHeight = 16.sp)
                     }
                 }
             }
@@ -924,17 +881,17 @@ private fun OpportunityDetailDialog(
                     TextButton(onClick = {
                         loadingAi = true; aiResult = "Analyzing listing and fit…"
                         onAi("Evaluate this internship conservatively using only the candidate profile and preferences the user has actually saved. If profile details are missing, state that fit and eligibility cannot yet be determined; do not assume education, location, salary expectations, experience or availability. Never assume eligibility. Listing: role=${opportunity.role}; company=${opportunity.company}; location=${opportunity.location}; stipend=${opportunity.stipend}; duration=${opportunity.duration}; deadline=${opportunity.deadline}; description=${opportunity.description}. Return: fit strengths, missing requirements, stipend/duration assessment, eligibility unknowns, employer verification steps, red flags and recommendation.") { aiResult = it; loadingAi = false }
-                    }) { if (loadingAi) CircularProgressIndicator(Modifier.size(14.dp), color = Emerald, strokeWidth = 2.dp) else Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(15.dp)); Text("AI review", color = Emerald, fontSize = 11.sp) }
-                    TextButton(onClick = { onUpdate(opportunity.copy(nextFollowUp = followUp.trim(), notes = notes.trim(), confirmation = confirmation.trim())); onDismiss() }) { Text("Save notes", color = TextPrimary, fontSize = 11.sp) }
+                    }) { if (loadingAi) CircularProgressIndicator(Modifier.size(14.dp), color = Emerald, strokeWidth = 2.dp) else Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(15.dp)); Text("AI review", color = Emerald, fontSize = 13.sp) }
+                    TextButton(onClick = { onUpdate(opportunity.copy(nextFollowUp = followUp.trim(), notes = notes.trim(), confirmation = confirmation.trim())); onDismiss() }) { Text("Save notes", color = TextPrimary, fontSize = 13.sp) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    TextButton(onClick = onDelete) { Text("Delete", color = RedSoft, fontSize = 11.sp) }
+                    TextButton(onClick = onDelete) { Text("Delete", color = RedSoft, fontSize = 13.sp) }
                     if (opportunity.url.isNotBlank()) {
                         OutlinedButton(onClick = { onUpdate(opportunity.copy(status = if (opportunity.status == "Discovered") "Preparing" else opportunity.status, nextFollowUp = followUp.trim(), notes = notes.trim())); onOpenUrl(opportunity.url) }, border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(10.dp)) {
-                            Text("Open listing", color = TextPrimary, fontSize = 11.sp); Spacer(Modifier.width(3.dp)); Icon(Icons.Outlined.OpenInNew, null, tint = TextMuted, modifier = Modifier.size(13.dp))
+                            Text("Open listing", color = TextPrimary, fontSize = 13.sp); Spacer(Modifier.width(3.dp)); Icon(Icons.Outlined.OpenInNew, null, tint = TextMuted, modifier = Modifier.size(13.dp))
                         }
                     }
-                    Button(onClick = { submitAcknowledged = false; confirmSubmit = true }, colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(10.dp)) { Text("Mark submitted", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    Button(onClick = { submitAcknowledged = false; confirmSubmit = true }, colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(10.dp)) { Text("Mark submitted", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 }
             }
         }
@@ -945,10 +902,10 @@ private fun OpportunityDetailDialog(
             title = { Text("Confirm submission", color = TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Only confirm this after you have completed the external application and seen a submission confirmation. The app cannot verify a portal submission automatically.", color = TextMuted, fontSize = 12.sp)
+                    Text("Only confirm this after you have completed the external application and seen a submission confirmation. The app cannot verify a portal submission automatically.", color = TextMuted, fontSize = 14.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = submitAcknowledged, onCheckedChange = { submitAcknowledged = it }, colors = CheckboxDefaults.colors(checkedColor = Emerald, uncheckedColor = TextMuted))
-                        Text("I personally verified the submission confirmation. Add its reference or a short evidence note above.", color = TextPrimary, fontSize = 11.sp)
+                        Text("I personally verified the submission confirmation. Add its reference or a short evidence note above.", color = TextPrimary, fontSize = 13.sp)
                     }
                 }
             },
@@ -961,8 +918,8 @@ private fun OpportunityDetailDialog(
 @Composable
 private fun DetailLine(label: String, value: String) {
     Row(verticalAlignment = Alignment.Top) {
-        Text(label, color = TextMuted, fontSize = 11.sp, modifier = Modifier.width(82.dp))
-        Text(value.ifBlank { "Not specified" }, color = TextPrimary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Text(label, color = TextMuted, fontSize = 13.sp, modifier = Modifier.width(82.dp))
+        Text(value.ifBlank { "Not specified" }, color = TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
     }
 }
 
@@ -988,7 +945,7 @@ private fun PipelineScreen(
                 FilterChip(
                     selected = filter == value,
                     onClick = { filter = value },
-                    label = { Text(value, fontSize = 10.sp) },
+                    label = { Text(value, fontSize = 12.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = AccentSurface,
                         selectedLabelColor = Emerald,
@@ -1000,9 +957,9 @@ private fun PipelineScreen(
         }
         Spacer(Modifier.height(13.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${pipelineItems.size} RECORD(S)", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("${pipelineItems.size} RECORD(S)", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
-            Text("Sorted by recent activity", color = TextMuted, fontSize = 10.sp)
+            Text("Sorted by recent activity", color = TextMuted, fontSize = 12.sp)
         }
         Spacer(Modifier.height(7.dp))
         if (pipelineItems.isEmpty()) {
@@ -1014,9 +971,9 @@ private fun PipelineScreen(
                         OpportunityCard(opportunity) { selected = opportunity }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { onStatus(opportunity.id, nextStatus(opportunity.status)) }) {
-                                Text("Move to ${nextStatus(opportunity.status)}", color = Emerald, fontSize = 10.sp)
+                                Text("Move to ${nextStatus(opportunity.status)}", color = Emerald, fontSize = 12.sp)
                             }
-                            TextButton(onClick = { selected = opportunity }) { Text("Manage", color = TextMuted, fontSize = 10.sp) }
+                            TextButton(onClick = { selected = opportunity }) { Text("Manage", color = TextMuted, fontSize = 12.sp) }
                         }
                     }
                 }
@@ -1056,9 +1013,9 @@ private fun EmptyState(
             Icon(icon, null, tint = Emerald, modifier = Modifier.size(27.dp))
         }
         Text(title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text(message, color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(message, color = TextMuted, fontSize = 13.sp, lineHeight = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         if (actionLabel != null && onAction != null) {
-            OutlinedButton(onClick = onAction, border = BorderStroke(1.dp, Emerald), shape = RoundedCornerShape(12.dp)) { Text(actionLabel, color = Emerald, fontSize = 11.sp) }
+            OutlinedButton(onClick = onAction, border = BorderStroke(1.dp, Emerald), shape = RoundedCornerShape(12.dp)) { Text(actionLabel, color = Emerald, fontSize = 13.sp) }
         }
     }
 }
@@ -1078,7 +1035,7 @@ private fun StudioScreen(
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Resumes", "Interview lab", "Skills").forEach { item ->
                 FilterChip(
-                    selected = section == item, onClick = { section = item }, label = { Text(item, fontSize = 11.sp) },
+                    selected = section == item, onClick = { section = item }, label = { Text(item, fontSize = 13.sp) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = AccentSurface, selectedLabelColor = Emerald, labelColor = TextMuted),
                     border = FilterChipDefaults.filterChipBorder(enabled = true, selected = section == item, borderColor = Line, selectedBorderColor = AccentBorder)
                 )
@@ -1151,7 +1108,7 @@ private fun ResumeStudio(
         Spacer(Modifier.height(9.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf("Data Analytics / BI", "Software QA / AI Operations").forEach { item ->
-                FilterChip(selected = profile == item, onClick = { profile = item }, label = { Text(item, fontSize = 9.sp) },
+                FilterChip(selected = profile == item, onClick = { profile = item }, label = { Text(item, fontSize = 11.sp) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = AccentSurface, selectedLabelColor = Emerald, labelColor = TextMuted),
                     border = FilterChipDefaults.filterChipBorder(enabled = true, selected = profile == item, borderColor = Line, selectedBorderColor = AccentBorder))
             }
@@ -1161,8 +1118,8 @@ private fun ResumeStudio(
             item {
                 Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Line)) {
                     Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("TWO TARGETED RESUME TRACKS", color = Emerald, fontSize = 9.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
-                        Text("Keep each version accurate. Only include skills and projects you can explain in an interview.", color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                        Text("TWO TARGETED RESUME TRACKS", color = Emerald, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
+                        Text("Keep each version accurate. Only include skills and projects you can explain in an interview.", color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
                     }
                 }
             }
@@ -1179,16 +1136,16 @@ private fun ResumeStudio(
                 item {
                     Surface(color = Panel, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Line)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("EXISTING RESUME ATTACHED", color = Emerald, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            Text(attachmentName.ifBlank { "Resume document" }, color = TextPrimary, fontSize = 11.sp)
-                            Text("Private app-storage copy · not uploaded", color = TextMuted, fontSize = 9.sp)
+                            Text("EXISTING RESUME ATTACHED", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(attachmentName.ifBlank { "Resume document" }, color = TextPrimary, fontSize = 13.sp)
+                            Text("Private app-storage copy · not uploaded", color = TextMuted, fontSize = 11.sp)
                             TextButton(onClick = {
                                 File(attachmentPath).delete()
                                 attachmentPath = ""
                                 attachmentName = ""
                                 prefs.edit().remove("resume_attachment_path").remove("resume_attachment_name").remove("resume_attachment_mime").apply()
                                 statusMessage = "Resume attachment removed from this device."
-                            }) { Text("Remove attachment", color = RedSoft, fontSize = 10.sp) }
+                            }) { Text("Remove attachment", color = RedSoft, fontSize = 12.sp) }
                         }
                     }
                 }
@@ -1201,15 +1158,15 @@ private fun ResumeStudio(
                         statusMessage = "${profile} profile saved on this device."
                         onResumeReady()
                     }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(12.dp)) {
-                        Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(5.dp)); Text("Save profile", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(5.dp)); Text("Save profile", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(onClick = { exporter.launch("Career-${if (profile.startsWith("Data")) "Analytics" else "QA"}-Resume.pdf") }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Emerald), shape = RoundedCornerShape(12.dp)) {
-                        Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(15.dp), tint = Emerald); Spacer(Modifier.width(5.dp)); Text("Export PDF", fontSize = 11.sp, color = Emerald)
+                        Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(15.dp), tint = Emerald); Spacer(Modifier.width(5.dp)); Text("Export PDF", fontSize = 13.sp, color = Emerald)
                     }
                 }
             }
             item { Divider(color = Line) }
-            item { Text("TAILORED COVER LETTER", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp) }
+            item { Text("TAILORED COVER LETTER", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp) }
             item { DarkField(targetCompany, { targetCompany = it }, "Target company") }
             item { DarkField(targetRole, { targetRole = it }, "Target role") }
             item { DarkField(jobDescription, { jobDescription = it }, "Paste the job description", minLines = 4) }
@@ -1220,17 +1177,17 @@ private fun ResumeStudio(
                         onAi("Write a truthful, concise internship cover letter for $targetRole at $targetCompany. Candidate profile: name=$name; education=$education; summary=$summary; skills=$skills; projects=$projects. Job description: $jobDescription. Do not invent experience, achievements, metrics, or skills. If profile details are missing, avoid claiming them. Produce a polished letter with a professional greeting and sign-off.") { coverLetter = it; aiLoading = false }
                     }, enabled = targetCompany.isNotBlank() && targetRole.isNotBlank(), modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(12.dp)
-                ) { Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text(if (aiLoading) "Generating…" else "Generate with configured AI", fontSize = 11.sp) }
+                ) { Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text(if (aiLoading) "Generating…" else "Generate with configured AI", fontSize = 13.sp) }
             }
             if (coverLetter.isNotBlank()) item {
                 Surface(color = Panel, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Line)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(coverLetter, color = if (coverLetter.startsWith("AI ERROR:")) RedSoft else TextPrimary, fontSize = 11.sp, lineHeight = 16.sp)
-                        TextButton(onClick = { val clip = android.content.ClipData.newPlainText("Cover letter", coverLetter); (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); statusMessage = "Cover letter copied." }) { Text("Copy cover letter", color = Emerald, fontSize = 10.sp) }
+                        Text(coverLetter, color = if (coverLetter.startsWith("AI ERROR:")) RedSoft else TextPrimary, fontSize = 13.sp, lineHeight = 16.sp)
+                        TextButton(onClick = { val clip = android.content.ClipData.newPlainText("Cover letter", coverLetter); (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); statusMessage = "Cover letter copied." }) { Text("Copy cover letter", color = Emerald, fontSize = 12.sp) }
                     }
                 }
             }
-            if (statusMessage.isNotBlank()) item { Text(statusMessage, color = Emerald, fontSize = 10.sp) }
+            if (statusMessage.isNotBlank()) item { Text(statusMessage, color = Emerald, fontSize = 12.sp) }
         }
     }
 }
@@ -1250,19 +1207,19 @@ private fun InterviewStudio(onAi: (String, (String) -> Unit) -> Unit) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Icon(Icons.Outlined.Psychology, null, tint = Emerald, modifier = Modifier.size(22.dp))
                         Text("INTERVIEW LAB", color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        Text("Practice role-specific questions. Your answer stays on this device unless you send it to your configured AI provider.", color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                        Text("Practice role-specific questions. Your answer stays on this device unless you send it to your configured AI provider.", color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
                     }
                 }
             }
             item { DarkField(role, { role = it }, "Target role") }
             item { DarkField(company, { company = it }, "Company (optional)") }
-            item { Text("PRACTICE QUESTIONS", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+            item { Text("PRACTICE QUESTIONS", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
             items(questions) { question ->
                 Surface(color = Panel, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Line)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
-                        Text("Q", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Q", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Spacer(Modifier.width(10.dp))
-                        Text(question, color = TextPrimary, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text(question, color = TextPrimary, fontSize = 13.sp, lineHeight = 16.sp)
                     }
                 }
             }
@@ -1272,11 +1229,11 @@ private fun InterviewStudio(onAi: (String, (String) -> Unit) -> Unit) {
                     loading = true; result = "Reviewing your answer…"
                     onAi("Act as an interviewer for $role at ${company.ifBlank { "a relevant company" }}. Evaluate this candidate answer: $answer. Score clarity, correctness, structure, evidence and concision from 1-5; identify missing points; give a stronger sample answer without inventing personal experience. Be constructive.") { result = it; loading = false }
                 }, enabled = answer.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)); Text(if (loading) "Reviewing…" else "Get AI answer feedback", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)); Text(if (loading) "Reviewing…" else "Get AI answer feedback", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
             if (result.isNotBlank()) item {
-                Surface(color = PanelSoft, shape = RoundedCornerShape(13.dp)) { Text(result, Modifier.padding(12.dp), color = if (result.startsWith("AI ERROR:")) RedSoft else TextPrimary, fontSize = 11.sp, lineHeight = 16.sp) }
+                Surface(color = PanelSoft, shape = RoundedCornerShape(13.dp)) { Text(result, Modifier.padding(12.dp), color = if (result.startsWith("AI ERROR:")) RedSoft else TextPrimary, fontSize = 13.sp, lineHeight = 16.sp) }
             }
         }
     }
@@ -1331,10 +1288,10 @@ private fun SkillsStudio(
             item {
                 Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Line)) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("SKILL INVENTORY", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text("SKILL INVENTORY", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         Text("$count / ${skillList.size} skills marked as demonstrable", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         LinearProgressIndicator(progress = { count.toFloat() / skillList.size }, modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape), color = Emerald, trackColor = Line)
-                        Text("Only select a skill if you can demonstrate it in a task or interview. This list is used to tailor your resume and match suggestions.", color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                        Text("Only select a skill if you can demonstrate it in a task or interview. This list is used to tailor your resume and match suggestions.", color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
                     }
                 }
             }
@@ -1343,30 +1300,30 @@ private fun SkillsStudio(
                     selected = if (skill in selected) selected - skill else selected + skill
                 }.padding(horizontal = 13.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = skill in selected, onCheckedChange = { selected = if (it) selected + skill else selected - skill }, colors = CheckboxDefaults.colors(checkedColor = Emerald, uncheckedColor = TextMuted))
-                    Text(skill, color = TextPrimary, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    if (skill in selected) Text("VERIFIED", color = Emerald, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+                    Text(skill, color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    if (skill in selected) Text("VERIFIED", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
                 }
             }
             item {
-                Button(onClick = { onSave("verified_skills", selected.joinToString("|")); status = "Skill inventory saved." }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(12.dp)) { Text("Save skill inventory", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                Button(onClick = { onSave("verified_skills", selected.joinToString("|")); status = "Skill inventory saved." }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(12.dp)) { Text("Save skill inventory", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
             }
             item { Divider(color = Line) }
-            item { Text("CAREER STRATEGIST", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+            item { Text("CAREER STRATEGIST", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
             item { DarkField(targetRole, { targetRole = it }, "Target internship role") }
             item {
                 Button(onClick = {
                     aiLoading = true; aiPlan = "Building your skill-gap plan…"
                     onAi("Act as a practical career strategist for an Indian diploma IT student targeting $targetRole. The student's self-confirmed demonstrable skills are: ${selected.joinToString()}. Do not assume unselected skills are mastered. Suggest the 5 highest-priority skills to strengthen for this role, 3 portfolio tasks, a 14-day realistic plan, and interview proof the student should prepare. Separate must-have from nice-to-have. Avoid guarantees of employment.") { aiPlan = it; aiLoading = false }
                 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)); Text(if (aiLoading) "Analyzing…" else "Analyze my skill gaps with AI", fontSize = 11.sp)
+                    Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)); Text(if (aiLoading) "Analyzing…" else "Analyze my skill gaps with AI", fontSize = 13.sp)
                 }
             }
             if (aiPlan.isNotBlank()) item {
                 Surface(color = Panel, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Line)) {
-                    Text(aiPlan, Modifier.padding(12.dp), color = if (aiPlan.startsWith("AI ERROR:")) RedSoft else TextPrimary, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(aiPlan, Modifier.padding(12.dp), color = if (aiPlan.startsWith("AI ERROR:")) RedSoft else TextPrimary, fontSize = 13.sp, lineHeight = 16.sp)
                 }
             }
-            if (status.isNotBlank()) item { Text(status, color = Emerald, fontSize = 10.sp) }
+            if (status.isNotBlank()) item { Text(status, color = Emerald, fontSize = 12.sp) }
         }
     }
 }
@@ -1441,14 +1398,14 @@ private fun SettingsScreen(
                 SettingsSection("APPEARANCE", "Choose the visual style used across HCO", Icons.Filled.AutoAwesome) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("White & green theme", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (themeLight) "Light appearance is active" else "Dark appearance is active", color = TextMuted, fontSize = 10.sp)
+                            Text("White & green theme", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (themeLight) "Light appearance is active" else "Dark appearance is active", color = TextMuted, fontSize = 12.sp)
                         }
                         Switch(checked = themeLight, onCheckedChange = onThemeChange)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = themeLight, onClick = { onThemeChange(true) }, label = { Text("Light", fontSize = 11.sp) })
-                        FilterChip(selected = !themeLight, onClick = { onThemeChange(false) }, label = { Text("Dark", fontSize = 11.sp) })
+                        FilterChip(selected = themeLight, onClick = { onThemeChange(true) }, label = { Text("Light", fontSize = 13.sp) })
+                        FilterChip(selected = !themeLight, onClick = { onThemeChange(false) }, label = { Text("Dark", fontSize = 13.sp) })
                     }
                 }
             }
@@ -1456,8 +1413,8 @@ private fun SettingsScreen(
                 SettingsSection("AUTO-APPLY WORKFLOW", "Your saved job-platform preferences", Icons.Filled.AutoAwesome) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Workflow preference", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (autoApplyEnabled) "Enabled · awaiting supported connections" else "Paused", color = TextMuted, fontSize = 10.sp)
+                            Text("Workflow preference", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (autoApplyEnabled) "Enabled · awaiting supported connections" else "Paused", color = TextMuted, fontSize = 12.sp)
                         }
                         Switch(
                             checked = autoApplyEnabled,
@@ -1470,13 +1427,13 @@ private fun SettingsScreen(
                     Text(
                         "Selected sources: " + if (autoApplyPlatforms.isEmpty()) "None" else autoApplyPlatforms.sorted().joinToString(", "),
                         color = TextMuted,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         lineHeight = 15.sp
                     )
                     Text(
                         "Platform accounts are not connected by selecting them. HCO will only submit through a supported, authorized connection and with your approval. Otherwise it prepares the application and opens the official apply page.",
                         color = TextMuted,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         lineHeight = 14.sp
                     )
                 }
@@ -1484,12 +1441,12 @@ private fun SettingsScreen(
             item {
                 SettingsSection("PRIVATE WORKSPACES", "Separate career data for different people on this device", Icons.Filled.Person) {
                     val activeName = workspaceList.firstOrNull { it.id == currentWorkspaceId }?.name ?: "Workspace"
-                    Text("Active: $activeName", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Active: $activeName", color = Emerald, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     workspaceList.filter { it.id != currentWorkspaceId }.forEach { workspace ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(workspace.name, color = TextPrimary, fontSize = 11.sp)
-                                Text(if (workspace.pinProtected) "PIN protected" else "Device protected", color = TextMuted, fontSize = 9.sp)
+                                Text(workspace.name, color = TextPrimary, fontSize = 13.sp)
+                                Text(if (workspace.pinProtected) "PIN protected" else "Device protected", color = TextMuted, fontSize = 11.sp)
                             }
                             TextButton(onClick = {
                                 if (!workspace.pinProtected) {
@@ -1499,7 +1456,7 @@ private fun SettingsScreen(
                                     switchTargetId = workspace.id
                                     switchPin = ""
                                 }
-                            }) { Text("Switch", color = Emerald, fontSize = 10.sp) }
+                            }) { Text("Switch", color = Emerald, fontSize = 12.sp) }
                         }
                     }
                     Divider(color = Line)
@@ -1530,12 +1487,12 @@ private fun SettingsScreen(
                         enabled = newWorkspaceName.trim().length >= 2 && newWorkspacePin.length >= 6,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
-                    ) { Text("Create separate workspace", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    ) { Text("Create separate workspace", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                     Text(
                         "Each workspace uses a separate app-private database, preferences and encrypted AI-key namespace. A PIN protects switching inside this installation; it is not a cloud account or full-disk encryption.",
-                        color = TextMuted, fontSize = 9.sp, lineHeight = 14.sp
+                        color = TextMuted, fontSize = 11.sp, lineHeight = 14.sp
                     )
-                    if (workspaceMessage.isNotBlank()) Text(workspaceMessage, color = Emerald, fontSize = 10.sp)
+                    if (workspaceMessage.isNotBlank()) Text(workspaceMessage, color = Emerald, fontSize = 12.sp)
                 }
             }
             item {
@@ -1559,7 +1516,7 @@ private fun SettingsScreen(
                         onProfileSaved(name)
                         message = "Career profile saved on this device."
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(12.dp)) {
-                        Text("Save career profile", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("Save career profile", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -1574,7 +1531,7 @@ private fun SettingsScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         shape = RoundedCornerShape(12.dp), colors = fieldColors()
                     )
-                    Text("The key is encrypted with Android Keystore and stored only on this device. AI requests send only the prompt and context you choose to your configured provider.", color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text("The key is encrypted with Android Keystore and stored only on this device. AI requests send only the prompt and context you choose to your configured provider.", color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
                     Button(onClick = {
                         if (!endpoint.startsWith("https://")) message = "The AI endpoint must use HTTPS."
                         else {
@@ -1583,46 +1540,46 @@ private fun SettingsScreen(
                             apiKey = ""
                             message = "AI settings saved."
                         }
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(12.dp)) { Text("Save AI settings", fontSize = 11.sp) }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(12.dp)) { Text("Save AI settings", fontSize = 13.sp) }
                     OutlinedButton(onClick = {
                         aiLoading = true; aiResult = "Testing connection…"
                         onAi("Reply with exactly: HUMZA CAREER OS connection successful.") { aiResult = it; aiLoading = false }
                     }, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(12.dp)) {
                         if (aiLoading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = Emerald) else Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(15.dp), tint = Emerald)
-                        Spacer(Modifier.width(7.dp)); Text("Test AI connection", fontSize = 11.sp, color = TextPrimary)
+                        Spacer(Modifier.width(7.dp)); Text("Test AI connection", fontSize = 13.sp, color = TextPrimary)
                     }
-                    TextButton(onClick = { secretStore.clearApiKey(); apiKey = ""; message = "Saved AI key removed from this device." }, modifier = Modifier.align(Alignment.End)) { Text("Remove saved API key", color = RedSoft, fontSize = 10.sp) }
-                    if (aiResult.isNotBlank()) Text(aiResult, color = if (aiResult.startsWith("AI ERROR:")) RedSoft else Emerald, fontSize = 10.sp)
+                    TextButton(onClick = { secretStore.clearApiKey(); apiKey = ""; message = "Saved AI key removed from this device." }, modifier = Modifier.align(Alignment.End)) { Text("Remove saved API key", color = RedSoft, fontSize = 12.sp) }
+                    if (aiResult.isNotBlank()) Text(aiResult, color = if (aiResult.startsWith("AI ERROR:")) RedSoft else Emerald, fontSize = 12.sp)
                 }
             }
             item {
                 SettingsSection("PUBLIC RSS FEEDS", "Optional local background discovery", Icons.Outlined.CloudDownload) {
                     DarkField(rssFeeds, { rssFeeds = it }, "One HTTPS RSS feed URL per line", minLines = 4, keyboard = KeyboardType.Uri)
-                    Text("Only public RSS/Atom feeds you are permitted to access are supported. Imported entries are marked as unverified; RSS import is not a universal job-board scraper.", color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text("Only public RSS/Atom feeds you are permitted to access are supported. Imported entries are marked as unverified; RSS import is not a universal job-board scraper.", color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
                     Button(onClick = {
                         val clean = rssFeeds.lines().map { it.trim() }.filter { it.isNotBlank() && it.startsWith("https://") }.distinct().joinToString("\n")
                         prefs.edit().putString("rss_feeds", clean).apply()
                         rssFeeds = clean
                         onSchedule()
                         message = "RSS feeds saved. Background sync is scheduled every 12 hours."
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(12.dp)) { Text("Save feeds and schedule sync", fontSize = 11.sp) }
-                    OutlinedButton(onClick = onManualSync, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(12.dp)) { Text("Sync feeds now", color = TextPrimary, fontSize = 11.sp) }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(12.dp)) { Text("Save feeds and schedule sync", fontSize = 13.sp) }
+                    OutlinedButton(onClick = onManualSync, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(12.dp)) { Text("Sync feeds now", color = TextPrimary, fontSize = 13.sp) }
                 }
             }
             item {
                 SettingsSection("LOCAL DATA & PRIVACY", "Your tracker does not require an account or hosted database", Icons.Outlined.Security) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("On-device records", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text("${opportunities.size} opportunity/application records", color = TextMuted, fontSize = 10.sp)
+                            Text("On-device records", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("${opportunities.size} opportunity/application records", color = TextMuted, fontSize = 12.sp)
                         }
-                        Text("LOCAL", color = Emerald, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("LOCAL", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(onClick = { exportLauncher.launch("humza-career-export.csv") }, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(12.dp)) {
-                        Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(15.dp), tint = Emerald); Spacer(Modifier.width(6.dp)); Text("Export tracker as CSV", color = TextPrimary, fontSize = 11.sp)
+                        Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(15.dp), tint = Emerald); Spacer(Modifier.width(6.dp)); Text("Export tracker as CSV", color = TextPrimary, fontSize = 13.sp)
                     }
-                    OutlinedButton(onClick = { showClearConfirm = true }, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, RedSoft), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = RedSoft)) { Text("Delete all tracker records", fontSize = 11.sp) }
-                    Text("No sign-in, server-side database, cloud sync or hosted dashboard is included. Uninstalling the app removes its private local data unless you export it first.", color = TextMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                    OutlinedButton(onClick = { showClearConfirm = true }, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, RedSoft), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = RedSoft)) { Text("Delete all tracker records", fontSize = 13.sp) }
+                    Text("No sign-in, server-side database, cloud sync or hosted dashboard is included. Uninstalling the app removes its private local data unless you export it first.", color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
                 }
             }
             item {
@@ -1630,15 +1587,15 @@ private fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         BrandMark(42)
                         Column {
-                            Text("HUMZA CAREER OS", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("Find opportunities. Apply smarter. Track every step.", color = TextMuted, fontSize = 10.sp)
+                            Text("HUMZA CAREER OS", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("Find opportunities. Apply smarter. Track every step.", color = TextMuted, fontSize = 12.sp)
                         }
                     }
-                    Text("Made by Humza Warsi (Kryptic Slade) ✨✨", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Version 1.2.0 · Android · Private local workspaces", color = TextMuted, fontSize = 10.sp)
+                    Text("Made by Humza Warsi (Kryptic Slade) ✨✨", color = Emerald, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Version 1.2.0 · Android · Private local workspaces", color = TextMuted, fontSize = 12.sp)
                 }
             }
-            if (message.isNotBlank()) item { Text(message, color = Emerald, fontSize = 10.sp) }
+            if (message.isNotBlank()) item { Text(message, color = Emerald, fontSize = 12.sp) }
         }
     }
 
@@ -1650,7 +1607,7 @@ private fun SettingsScreen(
             title = { Text("Unlock workspace", color = TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Enter the PIN for ${target?.name ?: "this workspace"}.", color = TextMuted, fontSize = 12.sp)
+                    Text("Enter the PIN for ${target?.name ?: "this workspace"}.", color = TextMuted, fontSize = 14.sp)
                     OutlinedTextField(
                         value = switchPin,
                         onValueChange = { switchPin = it.filter(Char::isDigit).take(12) },
@@ -1689,7 +1646,7 @@ private fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showClearConfirm = false }, containerColor = Panel,
             title = { Text("Delete all tracker records?", color = TextPrimary) },
-            text = { Text("This permanently deletes all saved opportunities and application history from this device. Export your CSV first if you need a copy.", color = TextMuted, fontSize = 12.sp) },
+            text = { Text("This permanently deletes all saved opportunities and application history from this device. Export your CSV first if you need a copy.", color = TextMuted, fontSize = 14.sp) },
             confirmButton = { Button(onClick = { onClearData(); showClearConfirm = false; message = "Tracker records deleted." }, colors = ButtonDefaults.buttonColors(containerColor = RedSoft, contentColor = OnAccent)) { Text("Delete records") } },
             dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Cancel", color = TextMuted) } }
         )
@@ -1708,8 +1665,8 @@ private fun SettingsSection(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(PanelSoft), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Emerald, modifier = Modifier.size(18.dp)) }
                 Column {
-                    Text(title, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
-                    Text(subtitle, color = TextMuted, fontSize = 9.sp)
+                    Text(title, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+                    Text(subtitle, color = TextMuted, fontSize = 11.sp)
                 }
             }
             Divider(color = Line)
@@ -1730,14 +1687,14 @@ private fun DarkField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(label, fontSize = 11.sp) },
+        label = { Text(label, fontSize = 13.sp) },
         minLines = minLines,
         maxLines = if (minLines == 1) 1 else 6,
         singleLine = minLines == 1,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         shape = RoundedCornerShape(12.dp),
         colors = fieldColors(),
-        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = TextPrimary)
+        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, color = TextPrimary)
     )
 }
 

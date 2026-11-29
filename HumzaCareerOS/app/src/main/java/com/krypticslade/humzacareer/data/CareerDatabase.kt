@@ -166,8 +166,7 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
     }
 
     @Synchronized
-    fun stats(): CareerStats {
-        val rows = getAll()
+    fun stats(rows: List<Opportunity> = getAll()): CareerStats {
         fun count(status: String) = rows.count { it.status == status }
         val scores = rows.map { it.matchScore }.filter { it > 0 }
         return CareerStats(
