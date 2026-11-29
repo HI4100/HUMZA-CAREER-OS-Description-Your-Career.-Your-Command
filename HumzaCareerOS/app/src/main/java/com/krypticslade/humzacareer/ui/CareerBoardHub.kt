@@ -1,6 +1,9 @@
 package com.krypticslade.humzacareer.ui
 
 import android.content.SharedPreferences
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +53,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -90,6 +94,7 @@ fun CareerBoardHub(
         mutableStateOf(CareerBoardStore.decode(prefs.getString(CareerBoardStore.PREF_KEY, null)))
     }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val roles = prefs.getString("profile_roles", "").orEmpty()
         .split(',', ';').map { it.trim() }.filter { it.isNotBlank() }
     val skills = prefs.getString("profile_skills", "").orEmpty()
@@ -113,7 +118,7 @@ fun CareerBoardHub(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Discover", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text("Real opportunities. Smarter applications.", color = TextMuted, fontSize = 14.sp)
+                Text("Real opportunities. Smarter applications.", color = TextMuted, fontSize = 16.sp)
             }
             FilledIconButton(
                 onClick = { showAddDialog = true },
@@ -127,7 +132,7 @@ fun CareerBoardHub(
             value = search,
             onValueChange = { search = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search saved jobs", color = TextMuted, fontSize = 14.sp) },
+            placeholder = { Text("Search saved jobs", color = TextMuted, fontSize = 16.sp) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
             singleLine = true,
             shape = RoundedCornerShape(15.dp),
@@ -142,10 +147,10 @@ fun CareerBoardHub(
             item {
                 Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Line)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("PUBLIC CAREER-BOARD CONNECTORS", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("PUBLIC CAREER-BOARD CONNECTORS", color = Emerald, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(
                             "Import published jobs from supported company career pages. Add the official board once, then sync its current openings.",
-                            color = TextMuted, fontSize = 13.sp, lineHeight = 18.sp
+                            color = TextMuted, fontSize = 15.sp, lineHeight = 18.sp
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
@@ -153,7 +158,7 @@ fun CareerBoardHub(
                                 modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                                 border = BorderStroke(1.dp, Emerald),
                                 shape = RoundedCornerShape(13.dp)
-                            ) { Text("Add career board", color = Emerald, fontSize = 13.sp) }
+                            ) { Text("Add career board", color = Emerald, fontSize = 15.sp) }
                             Button(
                                 onClick = {
                                     scope.launch {
@@ -182,18 +187,18 @@ fun CareerBoardHub(
                                 shape = RoundedCornerShape(13.dp)
                             ) {
                                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = OnAccent, strokeWidth = 2.dp)
-                                else Text("Sync jobs", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                else Text("Sync jobs", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         if (boards.isNotEmpty()) {
                             Text(
                                 boards.joinToString("   •   ") { it.company + " (" + it.provider + ")" },
-                                color = TextPrimary, fontSize = 12.sp, lineHeight = 17.sp
+                                color = TextPrimary, fontSize = 16.sp, lineHeight = 17.sp
                             )
                         } else {
-                            Text("Supported: Greenhouse · Lever · Ashby", color = TextMuted, fontSize = 12.sp)
+                            Text("Supported: Greenhouse · Lever · Ashby", color = TextMuted, fontSize = 16.sp)
                         }
-                        if (statusMessage.isNotBlank()) Text(statusMessage, color = Emerald, fontSize = 12.sp)
+                        if (statusMessage.isNotBlank()) Text(statusMessage, color = Emerald, fontSize = 16.sp)
                     }
                 }
             }
@@ -206,11 +211,11 @@ fun CareerBoardHub(
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("APPLICATION QUEUE", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("APPLICATION QUEUE", color = Emerald, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                 Text(
                                     if (autoEnabled) "Workflow enabled · " + selectedPlatforms.size + " preferred platform(s)"
                                     else "Guided application preparation",
-                                    color = TextMuted, fontSize = 12.sp
+                                    color = TextMuted, fontSize = 16.sp
                                 )
                             }
                             Text(queue.size.toString(), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
@@ -221,11 +226,11 @@ fun CareerBoardHub(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
                             shape = RoundedCornerShape(13.dp)
-                        ) { Text("Review & start applications", fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text("Review & start applications", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
                         Text(
                             if (!resumeReady) "Save a resume in Career Studio to prepare applications."
                             else "HCO prepares each application and opens the employer's official form. You confirm the real submission.",
-                            color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp
+                            color = TextMuted, fontSize = 16.sp, lineHeight = 17.sp
                         )
                     }
                 }
@@ -233,7 +238,7 @@ fun CareerBoardHub(
             item {
                 Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Line)) {
                     Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("SEARCH OTHER PLATFORMS", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("SEARCH OTHER PLATFORMS", color = Emerald, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         val platforms = listOf("LinkedIn", "Internshala", "Indeed", "Naukri", "Wellfound", "Unstop", "Cutshort")
                         platforms.chunked(2).forEach { group ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -243,20 +248,46 @@ fun CareerBoardHub(
                                         modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                                         border = BorderStroke(1.dp, Line),
                                         shape = RoundedCornerShape(11.dp)
-                                    ) { Text(platform, color = TextPrimary, fontSize = 12.sp) }
+                                    ) { Text(platform, color = TextPrimary, fontSize = 16.sp) }
                                 }
                             }
                         }
+                        Button(
+                            onClick = {
+                                prefs.edit().putLong("hco_autofill_requested_at", System.currentTimeMillis()).apply()
+                                val intent = Intent(
+                                    Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                runCatching { context.startActivity(intent) }
+                                    .onFailure {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "Open Android Settings → Passwords & Autofill to choose HCO.",
+                                            android.widget.Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("Set up HCO Autofill", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                        Text(
+                            "After enabling HCO in Android settings, compatible application forms can offer your saved name, email and phone. You choose the fill suggestion; final submission stays yours.",
+                            color = TextMuted,
+                            fontSize = 16.sp,
+                            lineHeight = 17.sp
+                        )
                     }
                 }
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("YOUR OPPORTUNITIES", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text(filtered.size.toString() + " saved listing(s)", color = TextMuted, fontSize = 13.sp)
+                        Text("YOUR OPPORTUNITIES", color = Emerald, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(filtered.size.toString() + " saved listing(s)", color = TextMuted, fontSize = 15.sp)
                     }
-                    TextButton(onClick = { showAddDialog = true }) { Text("Add listing", color = Emerald, fontSize = 13.sp) }
+                    TextButton(onClick = { showAddDialog = true }) { Text("Add listing", color = Emerald, fontSize = 15.sp) }
                 }
             }
             if (filtered.isEmpty()) {
@@ -266,7 +297,7 @@ fun CareerBoardHub(
                             Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = Emerald, modifier = Modifier.size(32.dp))
                             Text("No saved listings yet", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             Text("Sync a supported career board, share a listing from your browser, or add one below.",
-                                color = TextMuted, fontSize = 13.sp, lineHeight = 18.sp)
+                                color = TextMuted, fontSize = 15.sp, lineHeight = 18.sp)
                             Button(onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)) {
                                 Text("Add an opportunity")
@@ -287,7 +318,7 @@ fun CareerBoardHub(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Outlined.Security, contentDescription = null, tint = Amber, modifier = Modifier.size(17.dp))
                     Text("Public board sync is read-only. Other platforms open externally. No sign-in, CAPTCHA or bot-check bypass.",
-                        color = TextMuted, fontSize = 11.sp, lineHeight = 15.sp)
+                        color = TextMuted, fontSize = 15.sp, lineHeight = 15.sp)
                 }
             }
         }
@@ -301,14 +332,14 @@ fun CareerBoardHub(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Paste the company's official hosted job-board URL. HCO detects the provider automatically.",
-                        color = TextMuted, fontSize = 13.sp)
+                        color = TextMuted, fontSize = 15.sp)
                     OutlinedTextField(boardName, { boardName = it }, modifier = Modifier.fillMaxWidth(),
                         label = { Text("Company name") }, singleLine = true, colors = careerHubFieldColors())
                     OutlinedTextField(boardUrl, { boardUrl = it }, modifier = Modifier.fillMaxWidth(),
                         label = { Text("Official career-board URL") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = careerHubFieldColors())
-                    Text("Greenhouse · Lever · Ashby", color = TextMuted, fontSize = 12.sp)
-                    if (boardError.isNotBlank()) Text(boardError, color = RedSoft, fontSize = 12.sp)
+                    Text("Greenhouse · Lever · Ashby", color = TextMuted, fontSize = 16.sp)
+                    if (boardError.isNotBlank()) Text(boardError, color = RedSoft, fontSize = 16.sp)
                 }
             },
             confirmButton = {
@@ -354,35 +385,35 @@ private fun CareerOpportunityCard(
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.role, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(item.company, color = TextMuted, fontSize = 13.sp)
+                    Text(item.company, color = TextMuted, fontSize = 15.sp)
                 }
                 if (item.matchScore > 0) {
                     Surface(color = AccentSurface, shape = RoundedCornerShape(9.dp)) {
                         Text(item.matchScore.toString() + "% fit", Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                            color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            color = Emerald, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-            Text(item.location + " · " + item.stipend, color = TextMuted, fontSize = 12.sp)
+            Text(item.location + " · " + item.stipend, color = TextMuted, fontSize = 16.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(color = PanelSoft, shape = RoundedCornerShape(8.dp)) {
                     Text(item.status.uppercase(), Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                        color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        color = Emerald, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(item.source, color = TextMuted, fontSize = 11.sp)
+                Text(item.source, color = TextMuted, fontSize = 15.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onOpen, modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                     border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(11.dp)) {
-                    Text("View listing", color = TextPrimary, fontSize = 12.sp)
+                    Text("View listing", color = TextPrimary, fontSize = 16.sp)
                     Spacer(Modifier.width(4.dp))
                     Icon(Icons.Filled.ArrowOutward, contentDescription = null, tint = Emerald, modifier = Modifier.size(15.dp))
                 }
                 Button(onClick = onPrepare, modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
                     shape = RoundedCornerShape(11.dp)) {
-                    Text("Prepare", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Prepare", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(4.dp))
                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
                 }
@@ -407,18 +438,18 @@ private fun AutoApplyQueueDialog(
             Column(Modifier.fillMaxWidth().heightIn(max = 550.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Choose a listing. HCO records preparation and opens its official application form. You review the answers and submit on the employer's site.",
-                    color = TextMuted, fontSize = 13.sp, lineHeight = 18.sp)
-                if (!resumeReady) Text("Save a resume in Career Studio first.", color = Amber, fontSize = 13.sp)
-                if (items.isEmpty()) Text("No listings are ready yet.", color = TextMuted, fontSize = 13.sp)
+                    color = TextMuted, fontSize = 15.sp, lineHeight = 18.sp)
+                if (!resumeReady) Text("Save a resume in Career Studio first.", color = Amber, fontSize = 15.sp)
+                if (items.isEmpty()) Text("No listings are ready yet.", color = TextMuted, fontSize = 15.sp)
                 items.forEach { item ->
                     Surface(color = PanelSoft, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Line)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text(item.role, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text(item.company + " · " + item.source, color = TextMuted, fontSize = 12.sp)
+                            Text(item.company + " · " + item.source, color = TextMuted, fontSize = 16.sp)
                             Text(if (item.matchScore > 0) item.matchScore.toString() + "% profile match" else "No match score available",
-                                color = Emerald, fontSize = 12.sp)
+                                color = Emerald, fontSize = 16.sp)
                             Text(if (item.riskLevel == "High risk") item.riskNotes else "Verify employer, eligibility, pay and terms before applying.",
-                                color = if (item.riskLevel == "High risk") RedSoft else TextMuted, fontSize = 11.sp)
+                                color = if (item.riskLevel == "High risk") RedSoft else TextMuted, fontSize = 15.sp)
                             Button(
                                 onClick = {
                                     onUpdate(item.copy(
@@ -430,7 +461,7 @@ private fun AutoApplyQueueDialog(
                                 enabled = resumeReady && item.url.startsWith("https://"),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
-                            ) { Text("Prepare & open official application", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                            ) { Text("Prepare & open official application", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
@@ -468,7 +499,7 @@ private fun AddCareerOpportunityDialog(
                 OutlinedTextField(stipend, { stipend = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Stipend (optional)") }, colors = careerHubFieldColors())
                 OutlinedTextField(url, { url = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Official apply URL") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = careerHubFieldColors())
                 OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Job description / notes") }, minLines = 3, colors = careerHubFieldColors())
-                if (error.isNotBlank()) Text(error, color = RedSoft, fontSize = 12.sp)
+                if (error.isNotBlank()) Text(error, color = RedSoft, fontSize = 16.sp)
             }
         },
         confirmButton = {

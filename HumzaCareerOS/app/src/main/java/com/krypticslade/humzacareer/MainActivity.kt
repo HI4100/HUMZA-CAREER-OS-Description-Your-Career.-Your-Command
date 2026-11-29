@@ -323,6 +323,10 @@ private fun HumzaCareerApp(
                     currentWorkspaceId = activeWorkspaceId,
                     onWorkspaceSwitch = { id ->
                         workspaceManager.setActive(id)
+                        context.getSharedPreferences(workspaceManager.preferencesName(id), Context.MODE_PRIVATE)
+                            .edit()
+                            .putLong("hco_autofill_unlocked_until", System.currentTimeMillis() + 10 * 60 * 1000L)
+                            .apply()
                         authorizedWorkspaceId = id
                         activeWorkspaceId = id
                     },
@@ -351,7 +355,13 @@ private fun HumzaCareerApp(
     if (workspaceLocked) {
         HcoWorkspaceUnlockScreen(workspaceName = workspaceName) { pin ->
             val unlocked = workspaceManager.verifyPin(activeWorkspaceId, pin)
-            if (unlocked) authorizedWorkspaceId = activeWorkspaceId
+            if (unlocked) {
+                authorizedWorkspaceId = activeWorkspaceId
+                prefs.edit().putLong(
+                    "hco_autofill_unlocked_until",
+                    System.currentTimeMillis() + 10 * 60 * 1000L
+                ).apply()
+            }
             unlocked
         }
     } else if (showWelcome) {
@@ -489,7 +499,7 @@ private fun HomeScreen(
                     BrandMark(46)
                     Column(Modifier.weight(1f)) {
                         Text("HUMZA CAREER OS", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Emerald, letterSpacing = 1.4.sp)
-                        Text("PERSONAL CAREER COMMAND", fontSize = 11.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                        Text("PERSONAL CAREER COMMAND", fontSize = 13.sp, color = TextMuted, letterSpacing = 1.2.sp)
                     }
                     IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Analytics, null, tint = TextMuted) }
                 }
@@ -509,7 +519,7 @@ private fun HomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(color = AccentBorder, shape = RoundedCornerShape(99.dp)) {
-                                Text("CAREER CONTROL", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text("CAREER CONTROL", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = Emerald, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             }
                             Spacer(Modifier.weight(1f))
                             Icon(Icons.Filled.AutoAwesome, null, tint = Emerald, modifier = Modifier.size(22.dp))
@@ -573,7 +583,7 @@ private fun HomeScreen(
             }
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("LOCAL-FIRST · PRIVATE BY DESIGN", fontSize = 11.sp, letterSpacing = 1.sp, color = TextMuted)
+                    Text("LOCAL-FIRST · PRIVATE BY DESIGN", fontSize = 13.sp, letterSpacing = 1.sp, color = TextMuted)
                     Spacer(Modifier.weight(1f))
                     Text("v1.0.0", fontSize = 12.sp, color = TextMuted)
                 }
@@ -616,7 +626,7 @@ private fun QuickAction(title: String, subtitle: String, icon: androidx.compose.
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(icon, null, tint = Emerald, modifier = Modifier.size(20.dp))
             Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = TextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -713,7 +723,7 @@ private fun StatusPill(status: String) {
         else -> TextMuted
     }
     Surface(color = tint.copy(alpha = .12f), shape = RoundedCornerShape(8.dp)) {
-        Text(status.uppercase(Locale.ROOT), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = tint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+        Text(status.uppercase(Locale.ROOT), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
     }
 }
 
@@ -837,7 +847,7 @@ private fun OpportunityDetailDialog(
                 DetailLine("Deadline", editDeadline.ifBlank { "Not specified" })
                 DetailLine("Source", opportunity.source)
                 if (editDescription.isNotBlank() && !editing) {
-                    Text("LISTING DETAILS", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("LISTING DETAILS", color = Emerald, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Text(editDescription, color = TextMuted, fontSize = 13.sp, lineHeight = 16.sp)
                 }
                 Surface(color = if (opportunity.riskLevel == "High risk") WarningSurface else PanelSoft, shape = RoundedCornerShape(12.dp)) {
@@ -845,7 +855,7 @@ private fun OpportunityDetailDialog(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Security, null, tint = if (opportunity.riskLevel == "High risk") RedSoft else Amber, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("EMPLOYER CHECK: ${opportunity.riskLevel.uppercase(Locale.ROOT)}", color = if (opportunity.riskLevel == "High risk") RedSoft else Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("EMPLOYER CHECK: ${opportunity.riskLevel.uppercase(Locale.ROOT)}", color = if (opportunity.riskLevel == "High risk") RedSoft else Amber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                         Text(opportunity.riskNotes.ifBlank { "Verify employer and listing independently." }, color = TextMuted, fontSize = 12.sp)
                     }
@@ -854,7 +864,7 @@ private fun OpportunityDetailDialog(
                     onClick = { onOpenUrl("https://www.google.com/search?q=" + URLEncoder.encode("${opportunity.company} official website internship reviews", "UTF-8")) },
                     modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(10.dp)
                 ) { Icon(Icons.Outlined.Security, null, tint = Emerald, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp)); Text("Research employer externally", color = TextPrimary, fontSize = 12.sp) }
-                Text("APPLICATION STATUS", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("APPLICATION STATUS", color = Emerald, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Box {
                     OutlinedButton(onClick = { statusExpanded = true }, border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(10.dp)) {
                         Text(opportunity.status, color = TextPrimary); Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.ArrowOutward, null, tint = TextMuted, modifier = Modifier.size(14.dp))
@@ -1108,7 +1118,7 @@ private fun ResumeStudio(
         Spacer(Modifier.height(9.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf("Data Analytics / BI", "Software QA / AI Operations").forEach { item ->
-                FilterChip(selected = profile == item, onClick = { profile = item }, label = { Text(item, fontSize = 11.sp) },
+                FilterChip(selected = profile == item, onClick = { profile = item }, label = { Text(item, fontSize = 13.sp) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = AccentSurface, selectedLabelColor = Emerald, labelColor = TextMuted),
                     border = FilterChipDefaults.filterChipBorder(enabled = true, selected = profile == item, borderColor = Line, selectedBorderColor = AccentBorder))
             }
@@ -1118,7 +1128,7 @@ private fun ResumeStudio(
             item {
                 Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Line)) {
                     Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("TWO TARGETED RESUME TRACKS", color = Emerald, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
+                        Text("TWO TARGETED RESUME TRACKS", color = Emerald, fontSize = 13.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
                         Text("Keep each version accurate. Only include skills and projects you can explain in an interview.", color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
                     }
                 }
@@ -1136,9 +1146,9 @@ private fun ResumeStudio(
                 item {
                     Surface(color = Panel, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Line)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("EXISTING RESUME ATTACHED", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("EXISTING RESUME ATTACHED", color = Emerald, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(attachmentName.ifBlank { "Resume document" }, color = TextPrimary, fontSize = 13.sp)
-                            Text("Private app-storage copy · not uploaded", color = TextMuted, fontSize = 11.sp)
+                            Text("Private app-storage copy · not uploaded", color = TextMuted, fontSize = 13.sp)
                             TextButton(onClick = {
                                 File(attachmentPath).delete()
                                 attachmentPath = ""
@@ -1301,7 +1311,7 @@ private fun SkillsStudio(
                 }.padding(horizontal = 13.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = skill in selected, onCheckedChange = { selected = if (it) selected + skill else selected - skill }, colors = CheckboxDefaults.colors(checkedColor = Emerald, uncheckedColor = TextMuted))
                     Text(skill, color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    if (skill in selected) Text("VERIFIED", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+                    if (skill in selected) Text("VERIFIED", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
                 }
             }
             item {
@@ -1433,7 +1443,7 @@ private fun SettingsScreen(
                     Text(
                         "Platform accounts are not connected by selecting them. HCO will only submit through a supported, authorized connection and with your approval. Otherwise it prepares the application and opens the official apply page.",
                         color = TextMuted,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         lineHeight = 14.sp
                     )
                 }
@@ -1446,7 +1456,7 @@ private fun SettingsScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(workspace.name, color = TextPrimary, fontSize = 13.sp)
-                                Text(if (workspace.pinProtected) "PIN protected" else "Device protected", color = TextMuted, fontSize = 11.sp)
+                                Text(if (workspace.pinProtected) "PIN protected" else "Device protected", color = TextMuted, fontSize = 13.sp)
                             }
                             TextButton(onClick = {
                                 if (!workspace.pinProtected) {
@@ -1490,7 +1500,7 @@ private fun SettingsScreen(
                     ) { Text("Create separate workspace", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                     Text(
                         "Each workspace uses a separate app-private database, preferences and encrypted AI-key namespace. A PIN protects switching inside this installation; it is not a cloud account or full-disk encryption.",
-                        color = TextMuted, fontSize = 11.sp, lineHeight = 14.sp
+                        color = TextMuted, fontSize = 13.sp, lineHeight = 14.sp
                     )
                     if (workspaceMessage.isNotBlank()) Text(workspaceMessage, color = Emerald, fontSize = 12.sp)
                 }
@@ -1573,7 +1583,7 @@ private fun SettingsScreen(
                             Text("On-device records", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             Text("${opportunities.size} opportunity/application records", color = TextMuted, fontSize = 12.sp)
                         }
-                        Text("LOCAL", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("LOCAL", color = Emerald, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(onClick = { exportLauncher.launch("humza-career-export.csv") }, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(12.dp)) {
                         Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(15.dp), tint = Emerald); Spacer(Modifier.width(6.dp)); Text("Export tracker as CSV", color = TextPrimary, fontSize = 13.sp)
@@ -1666,7 +1676,7 @@ private fun SettingsSection(
                 Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(PanelSoft), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Emerald, modifier = Modifier.size(18.dp)) }
                 Column {
                     Text(title, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
-                    Text(subtitle, color = TextMuted, fontSize = 11.sp)
+                    Text(subtitle, color = TextMuted, fontSize = 13.sp)
                 }
             }
             Divider(color = Line)

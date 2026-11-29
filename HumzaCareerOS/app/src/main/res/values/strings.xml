@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">HUMZA CAREER OS</string>
+    <string name="autofill_service_name">HCO Career Autofill</string>
 </resources>
