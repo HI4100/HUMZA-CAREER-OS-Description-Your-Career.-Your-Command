@@ -18,7 +18,7 @@ class ApplicationWorkflowTest {
     @Test
     fun externalApplyLinkMustBeHttpOrHttps() {
         assertTrue(ApplicationWorkflow.canOpenOfficialApplyPage("https://example.com/apply"))
-        assertTrue(ApplicationWorkflow.canOpenOfficialApplyPage("http://example.com/apply"))
+        assertFalse(ApplicationWorkflow.canOpenOfficialApplyPage("http://example.com/apply"))
         assertFalse(ApplicationWorkflow.canOpenOfficialApplyPage("javascript:alert(1)"))
         assertFalse(ApplicationWorkflow.canOpenOfficialApplyPage(""))
     }
