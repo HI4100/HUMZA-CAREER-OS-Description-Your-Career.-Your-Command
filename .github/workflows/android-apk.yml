@@ -63,7 +63,7 @@ jobs:
           # because this app supports API 26. Preserve it in the API-27+ variant.
           theme = Path(os.environ["RUNNER_TEMP"]) / "hco-source/HumzaCareerOS/app/src/main/res/values/themes.xml"
           theme_text = theme.read_text(encoding="utf-8")
-          nav_item = '        <item name="android:windowLightNavigationBar">false</item>\\n'
+          nav_item = '        <item name="android:windowLightNavigationBar">false</item>\n'
           if nav_item in theme_text:
               base_theme = theme_text.replace(nav_item, "", 1)
               theme.write_text(base_theme, encoding="utf-8")
@@ -77,7 +77,7 @@ jobs:
           if "android:windowLightNavigationBar" not in api27_content:
               api27_content = api27_content.replace(
                   "</style>",
-                  '        <item name="android:windowLightNavigationBar">false</item>\\n    </style>',
+                  '        <item name="android:windowLightNavigationBar">false</item>\n    </style>',
                   1,
               )
           api27_theme.write_text(api27_content, encoding="utf-8")
