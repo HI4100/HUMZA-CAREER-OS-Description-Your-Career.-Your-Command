@@ -11,9 +11,13 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** Stores API credentials encrypted with a non-exportable Android Keystore key. */
-class SecretStore(context: Context) {
-    private val prefs = context.getSharedPreferences("secure_settings", Context.MODE_PRIVATE)
-    private val alias = "humza_career_ai_key_v1"
+class SecretStore(context: Context, workspaceId: String = "owner") {
+    private val workspaceManager = com.krypticslade.humzacareer.data.WorkspaceManager(context)
+    private val prefs = context.getSharedPreferences(
+        workspaceManager.secretPreferencesName(workspaceId),
+        Context.MODE_PRIVATE
+    )
+    private val alias = workspaceManager.secretKeyAlias(workspaceId)
 
     fun saveApiKey(value: String) {
         if (value.isBlank()) {
