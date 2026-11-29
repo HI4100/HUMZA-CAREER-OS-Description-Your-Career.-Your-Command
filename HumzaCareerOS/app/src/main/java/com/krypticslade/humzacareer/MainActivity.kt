@@ -288,7 +288,7 @@ private fun HumzaCareerApp(
                         selected = selectedTab == tab.name,
                         onClick = { selectedTab = tab.name },
                         icon = { Icon(icon, contentDescription = tab.title) },
-                        label = { Text(tab.title, fontSize = 10.sp) },
+                        label = { Text(tab.title, fontSize = 12.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Emerald,
                             selectedTextColor = Emerald,
@@ -497,8 +497,8 @@ private fun portalSearchUrl(portal: String, query: String, preferredLocation: St
 private fun ScreenHeader(title: String, subtitle: String, trailing: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-            Text(subtitle, fontSize = 12.sp, color = TextMuted)
+            Text(title, fontSize = 27.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text(subtitle, fontSize = 14.sp, color = TextMuted)
         }
         trailing?.invoke()
     }
@@ -534,16 +534,16 @@ private fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                     BrandMark(46)
                     Column(Modifier.weight(1f)) {
-                        Text("HUMZA CAREER OS", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Emerald, letterSpacing = 1.4.sp)
-                        Text("PERSONAL CAREER COMMAND", fontSize = 9.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                        Text("HUMZA CAREER OS", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Emerald, letterSpacing = 1.2.sp)
+                        Text("PERSONAL CAREER COMMAND", fontSize = 11.sp, color = TextMuted, letterSpacing = 1.sp)
                     }
                     IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Analytics, null, tint = TextMuted) }
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(if (name.isBlank()) "Good day." else "Good day, $name.", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text("Your next opportunity starts with one smart move.", color = TextMuted, fontSize = 13.sp)
+                    Text(if (name.isBlank()) "Good day." else "Good day, $name.", fontSize = 29.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("Your next opportunity starts with one smart move.", color = TextMuted, fontSize = 15.sp)
                 }
             }
             item {
@@ -661,8 +661,8 @@ private fun QuickAction(title: String, subtitle: String, icon: androidx.compose.
     Surface(modifier = modifier.clickable(onClick = onClick), color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Line)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(icon, null, tint = Emerald, modifier = Modifier.size(20.dp))
-            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = TextMuted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -839,8 +839,8 @@ private fun OpportunityCard(opportunity: Opportunity, onClick: () -> Unit) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(opportunity.role, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(opportunity.company, color = TextMuted, fontSize = 12.sp)
+                    Text(opportunity.role, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(opportunity.company, color = TextMuted, fontSize = 14.sp)
                 }
                 if (opportunity.matchScore > 0) {
                     Surface(color = AccentSurface, shape = RoundedCornerShape(9.dp)) {
@@ -1954,14 +1954,14 @@ private fun DarkField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(label, fontSize = 11.sp) },
+        label = { Text(label, fontSize = 13.sp) },
         minLines = minLines,
         maxLines = if (minLines == 1) 1 else 6,
         singleLine = minLines == 1,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         shape = RoundedCornerShape(12.dp),
         colors = fieldColors(),
-        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = TextPrimary)
+        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = TextPrimary)
     )
 }
 
