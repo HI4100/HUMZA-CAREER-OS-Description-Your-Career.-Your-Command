@@ -12,7 +12,7 @@ IMPLEMENTED IN SOURCE — SUBJECT TO CURRENT BRANCH TESTING
 - Animated welcome flow, dashboard, navigation and local profile settings.
 - Resume-first onboarding with local PDF, DOCX and TXT extraction.
 - Guided resume creation when a resume is not available.
-- Two editable resume profiles with local PDF export.
+- Two editable resume profiles, local PDF export and job-specific AI-tailored resume drafts with editable PDF export.
 - Local SQLite opportunity and application tracker.
 - Manual entry, Android share import and deduplication by application URL.
 - Public career-board readers for Greenhouse, Lever and Ashby.
