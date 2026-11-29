@@ -216,65 +216,68 @@ object GlobalJobSourceClient {
 
         terms.forEach { term ->
             types.forEach { type ->
-                val request = JSONObject()
-                    .put("query", term)
-                    .put("type", type)
-                    .put("page", 1)
-                if (city.isNotBlank()) request.put("city", city)
-                val cacheKey = (term + "|" + type + "|" + city)
-                    .hashCode().toUInt().toString(16)
-                val cache = File(cacheDir, cacheKey + ".json")
-                val raw = if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < ttl) {
-                    cache.readText(Charsets.UTF_8)
-                } else {
-                    val fresh = postJson(
-                        "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
-                        request.toString()
-                    )
-                    require(fresh.length <= 4_000_000) { "Youth4work response exceeded the safety limit." }
-                    cache.writeText(fresh, Charsets.UTF_8)
-                    fresh
-                }
-                val result = JSONObject(raw)
-                val rows = result.optJSONArray("results") ?: JSONArray()
-                for (index in 0 until rows.length()) {
-                    val item = rows.optJSONObject(index) ?: continue
-                    val id = item.optString("id").trim()
-                    val title = item.optString("title").trim()
-                    val company = item.optString("company").trim()
-                    val url = item.optString("url").trim()
-                    if (id.isBlank() || title.isBlank() || company.isBlank() || !url.startsWith("https://")) continue
-                    val posted = item.optString("posted")
-                    val category = item.optString("type").ifBlank { type }
-                    val experience = item.optString("experienceYears")
-                    val listedSkills = item.optString("skills")
-                    val salary = item.optString("salaryLakhsPerYear").takeIf { it.isNotBlank() }
-                        ?.let { "₹" + it + " LPA" } ?: "Not disclosed"
-                    val details = buildString {
-                        append("Youth4work job ID: ")
-                        append(id)
-                        append(" · Type: ")
-                        append(category)
-                        if (experience.isNotBlank()) append(" · Experience: " + experience + " year(s)")
-                        if (posted.isNotBlank()) append(" · Posted: " + posted)
-                        if (listedSkills.isNotBlank()) append(" · Skills: " + listedSkills)
+                for (page in 1..4) {
+                    val request = JSONObject()
+                        .put("query", term)
+                        .put("type", type)
+                        .put("page", page)
+                    if (city.isNotBlank()) request.put("city", city)
+                    val cacheKey = (term + "|" + type + "|" + city + "|" + page)
+                        .hashCode().toUInt().toString(16)
+                    val cache = File(cacheDir, cacheKey + ".json")
+                    val raw = if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < ttl) {
+                        cache.readText(Charsets.UTF_8)
+                    } else {
+                        val fresh = postJson(
+                            "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
+                            request.toString()
+                        )
+                        require(fresh.length <= 4_000_000) { "Youth4work response exceeded the safety limit." }
+                        cache.writeText(fresh, Charsets.UTF_8)
+                        fresh
                     }
-                    val risk = OpportunityIntelligence.assessRisk(details, salary)
-                    discovered += Opportunity(
-                        company = company.take(160),
-                        role = title.take(240),
-                        location = item.optString("city").ifBlank { "India" }.take(200),
-                        stipend = salary,
-                        duration = category,
-                        source = "Youth4work",
-                        url = url,
-                        description = details,
-                        matchScore = OpportunityIntelligence.estimateMatch(
-                            title, details, item.optString("city"), roles, skills, preferredLocation
-                        ),
-                        riskLevel = risk.first,
-                        riskNotes = risk.second
-                    )
+                    val result = JSONObject(raw)
+                    val rows = result.optJSONArray("results") ?: JSONArray()
+                    for (index in 0 until rows.length()) {
+                        val item = rows.optJSONObject(index) ?: continue
+                        val id = item.optString("id").trim()
+                        val title = item.optString("title").trim()
+                        val company = item.optString("company").trim()
+                        val url = item.optString("url").trim()
+                        if (id.isBlank() || title.isBlank() || company.isBlank() || !url.startsWith("https://")) continue
+                        val posted = item.optString("posted")
+                        val category = item.optString("type").ifBlank { type }
+                        val experience = item.optString("experienceYears")
+                        val listedSkills = item.optString("skills")
+                        val salary = item.optString("salaryLakhsPerYear").takeIf { it.isNotBlank() }
+                            ?.let { "₹" + it + " LPA" } ?: "Not disclosed"
+                        val details = buildString {
+                            append("Youth4work job ID: ")
+                            append(id)
+                            append(" · Type: ")
+                            append(category)
+                            if (experience.isNotBlank()) append(" · Experience: " + experience + " year(s)")
+                            if (posted.isNotBlank()) append(" · Posted: " + posted)
+                            if (listedSkills.isNotBlank()) append(" · Skills: " + listedSkills)
+                        }
+                        val risk = OpportunityIntelligence.assessRisk(details, salary)
+                        discovered += Opportunity(
+                            company = company.take(160),
+                            role = title.take(240),
+                            location = item.optString("city").ifBlank { "India" }.take(200),
+                            stipend = salary,
+                            duration = category,
+                            source = "Youth4work",
+                            url = url,
+                            description = details,
+                            matchScore = OpportunityIntelligence.estimateMatch(
+                                title, details, item.optString("city"), roles, skills, preferredLocation
+                            ),
+                            riskLevel = risk.first,
+                            riskNotes = risk.second
+                        )
+                    }
+                    if (!result.optBoolean("hasMore", false) || rows.length() == 0) break
                 }
             }
         }
