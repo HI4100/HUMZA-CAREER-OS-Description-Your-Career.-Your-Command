@@ -17,7 +17,8 @@ import java.util.concurrent.TimeUnit
 
 class FeedSyncWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result = try {
-        val added = FeedSync.sync(applicationContext)
+        val workspaceId = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).activeId()
+        val added = FeedSync.sync(applicationContext, workspaceId)
         if (added > 0) NotificationHelper.show(applicationContext, "New opportunities imported", "$added new item(s) were added from your saved RSS feeds.")
         Result.success()
     } catch (_: Exception) {
@@ -28,7 +29,8 @@ class FeedSyncWorker(context: Context, params: WorkerParameters) : Worker(contex
 class FollowUpWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result = try {
         val today = LocalDate.now().toString()
-        val due = CareerDatabase(applicationContext).dueFollowUps(today)
+        val workspaceId = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).activeId()
+        val due = CareerDatabase(applicationContext, workspaceId).dueFollowUps(today)
         if (due.isNotEmpty()) NotificationHelper.show(
             applicationContext,
             "Career follow-ups due",
