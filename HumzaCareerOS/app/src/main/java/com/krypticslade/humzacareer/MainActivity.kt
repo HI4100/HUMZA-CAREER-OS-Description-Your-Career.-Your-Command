@@ -75,6 +75,8 @@ import com.krypticslade.humzacareer.data.CareerDatabase
 import com.krypticslade.humzacareer.data.ApplicationWorkflow
 import com.krypticslade.humzacareer.data.CareerStats
 import com.krypticslade.humzacareer.data.Opportunity
+import com.krypticslade.humzacareer.data.InterviewEvent
+import com.krypticslade.humzacareer.data.HcoAccountRepository
 import com.krypticslade.humzacareer.data.OpportunityIntelligence
 import com.krypticslade.humzacareer.data.WorkspaceManager
 import com.krypticslade.humzacareer.security.SecretStore
@@ -149,7 +151,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class MainTab(val title: String) {
-    HOME("Home"), DISCOVER("Discover"), PIPELINE("Pipeline"), STUDIO("Studio"), SETTINGS("Settings")
+    HOME("Home"), DISCOVER("Discover"), PIPELINE("Pipeline"), INTERVIEWS("Interviews"), STUDIO("Studio"), SETTINGS("Settings")
 }
 
 @Composable
@@ -176,6 +178,7 @@ private fun HumzaCareerApp(
     }
     val database = remember(activeWorkspaceId) { CareerDatabase(context, activeWorkspaceId) }
     val secretStore = remember(activeWorkspaceId) { SecretStore(context, activeWorkspaceId) }
+    val accountRepository = remember(activeWorkspaceId) { HcoAccountRepository(context, activeWorkspaceId) }
     val scope = rememberCoroutineScope()
     val hapticView = (context as? ComponentActivity)?.window?.decorView
 
@@ -183,6 +186,7 @@ private fun HumzaCareerApp(
     var opportunities by remember(activeWorkspaceId) { mutableStateOf(emptyList<Opportunity>()) }
     var stats by remember(activeWorkspaceId) { mutableStateOf(CareerStats()) }
     var recentActivity by remember(activeWorkspaceId) { mutableStateOf(emptyList<String>()) }
+    var interviewEvents by remember(activeWorkspaceId) { mutableStateOf(emptyList<InterviewEvent>()) }
     var profileName by remember(activeWorkspaceId) {
         mutableStateOf(prefs.getString("profile_name", "") ?: "")
     }
@@ -217,11 +221,12 @@ private fun HumzaCareerApp(
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 val rows = database.getAll()
-                Triple(rows, database.stats(rows), database.recentActivity(20))
+                Triple(rows, database.stats(rows), database.recentActivity(20)) to database.getInterviews()
             }
-            opportunities = result.first
-            stats = result.second
-            recentActivity = result.third
+            opportunities = result.first.first
+            stats = result.first.second
+            recentActivity = result.first.third
+            interviewEvents = result.second
         }
     }
 
@@ -253,6 +258,7 @@ private fun HumzaCareerApp(
                         MainTab.HOME -> Icons.Filled.Home
                         MainTab.DISCOVER -> Icons.Filled.Search
                         MainTab.PIPELINE -> Icons.Filled.BusinessCenter
+                        MainTab.INTERVIEWS -> Icons.Outlined.CalendarMonth
                         MainTab.STUDIO -> Icons.Filled.AutoAwesome
                         MainTab.SETTINGS -> Icons.Filled.Settings
                     }
@@ -263,7 +269,7 @@ private fun HumzaCareerApp(
                             selectedTab = tab.name
                         },
                         icon = { Icon(icon, contentDescription = tab.title) },
-                        label = { Text(tab.title, fontSize = 14.sp) },
+                        label = { Text(tab.title, fontSize = 11.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Emerald,
                             selectedTextColor = Emerald,
@@ -326,6 +332,28 @@ private fun HumzaCareerApp(
                     onOpenUrl = { openUrl(context, it) },
                     onAi = runAi
                 )
+                MainTab.INTERVIEWS -> InterviewTrackerScreen(
+                    interviews = interviewEvents,
+                    opportunities = opportunities,
+                    onSave = { event ->
+                        scope.launch(Dispatchers.IO) {
+                            database.insertInterview(event)
+                            withContext(Dispatchers.Main) { refreshTick++ }
+                        }
+                    },
+                    onUpdate = { event ->
+                        scope.launch(Dispatchers.IO) {
+                            database.updateInterview(event)
+                            withContext(Dispatchers.Main) { refreshTick++ }
+                        }
+                    },
+                    onDelete = { id ->
+                        scope.launch(Dispatchers.IO) {
+                            database.deleteInterview(id)
+                            withContext(Dispatchers.Main) { refreshTick++ }
+                        }
+                    }
+                )
                 MainTab.STUDIO -> StudioScreen(
                     prefs = prefs,
                     opportunities = opportunities,
@@ -349,6 +377,25 @@ private fun HumzaCareerApp(
                     prefs = prefs,
                     opportunities = opportunities,
                     secretStore = secretStore,
+                    accountRepository = accountRepository,
+                    onCloudSync = {
+                        scope.launch {
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) { accountRepository.sync(database) }
+                            }
+                            result.onSuccess { report ->
+                                refreshTick++
+                                android.widget.Toast.makeText(
+                                    context, report.summary(), android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }.onFailure { error ->
+                                android.widget.Toast.makeText(
+                                    context, error.message ?: "Cloud sync failed.",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    },
                     themeMode = themeMode,
                     onThemeChange = onThemeChanged,
                     workspaceManager = workspaceManager,
@@ -1483,6 +1530,8 @@ private fun SettingsScreen(
     prefs: android.content.SharedPreferences,
     opportunities: List<Opportunity>,
     secretStore: SecretStore,
+    accountRepository: HcoAccountRepository,
+    onCloudSync: () -> Unit,
     themeMode: String,
     onThemeChange: (String) -> Unit,
     workspaceManager: WorkspaceManager,
@@ -1511,6 +1560,7 @@ private fun SettingsScreen(
     var workspaceMessage by remember { mutableStateOf("") }
     var workspaceList by remember { mutableStateOf(workspaceManager.list()) }
     var autoApplyEnabled by remember { mutableStateOf(prefs.getBoolean("auto_apply_enabled", false)) }
+    var globalDiscoveryEnabled by remember { mutableStateOf(prefs.getBoolean("global_job_discovery_enabled", true)) }
     val autoApplyPlatforms = prefs.getStringSet("auto_apply_platforms", emptySet()) ?: emptySet()
 
     var endpoint by remember { mutableStateOf(prefs.getString("ai_endpoint", "https://api.openai.com/v1") ?: "https://api.openai.com/v1") }
@@ -1577,6 +1627,9 @@ private fun SettingsScreen(
                 }
             }
             item {
+                AccountCloudCard(repository = accountRepository, onSync = onCloudSync)
+            }
+            item {
                 SettingsSection("APPLICATION ASSISTANT", "Guided automation and user-approved handoff", Icons.Filled.AutoAwesome) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -1602,6 +1655,24 @@ private fun SettingsScreen(
                         color = TextMuted,
                         fontSize = 13.sp,
                         lineHeight = 14.sp
+                    )
+                    Divider(color = Line)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Automatic public-job discovery", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Checks supported public feeds on a scheduled basis", color = TextMuted, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = globalDiscoveryEnabled,
+                            onCheckedChange = {
+                                globalDiscoveryEnabled = it
+                                prefs.edit().putBoolean("global_job_discovery_enabled", it).apply()
+                            }
+                        )
+                    }
+                    Text(
+                        "Sources include Jobicy, Remotive, Remote OK, configured RSS feeds and saved Greenhouse / Lever / Ashby boards. Coverage depends on each source's public feed, terms and availability.",
+                        color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp
                     )
                 }
             }
