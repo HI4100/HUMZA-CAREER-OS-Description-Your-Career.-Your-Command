@@ -182,6 +182,7 @@ private fun HumzaCareerApp(
     var selectedTab by remember(activeWorkspaceId) { mutableStateOf(MainTab.HOME.name) }
     var opportunities by remember(activeWorkspaceId) { mutableStateOf(emptyList<Opportunity>()) }
     var stats by remember(activeWorkspaceId) { mutableStateOf(CareerStats()) }
+    var recentActivity by remember(activeWorkspaceId) { mutableStateOf(emptyList<String>()) }
     var profileName by remember(activeWorkspaceId) {
         mutableStateOf(prefs.getString("profile_name", "") ?: "")
     }
@@ -215,10 +216,12 @@ private fun HumzaCareerApp(
     fun reload() {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                database.getAll().let { rows -> rows to database.stats(rows) }
+                val rows = database.getAll()
+                Triple(rows, database.stats(rows), database.recentActivity(20))
             }
             opportunities = result.first
             stats = result.second
+            recentActivity = result.third
         }
     }
 
@@ -316,6 +319,7 @@ private fun HumzaCareerApp(
                 )
                 MainTab.PIPELINE -> PipelineScreen(
                     opportunities = opportunities,
+                    activityLog = recentActivity,
                     onStatus = { id, status -> scope.launch(Dispatchers.IO) { database.updateStatus(id, status); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onUpdate = { opportunity -> scope.launch(Dispatchers.IO) { database.update(opportunity); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onDelete = { id -> scope.launch(Dispatchers.IO) { database.delete(id); withContext(Dispatchers.Main) { refreshTick++ } } },
@@ -964,6 +968,7 @@ private fun DetailLine(label: String, value: String) {
 @Composable
 private fun PipelineScreen(
     opportunities: List<Opportunity>,
+    activityLog: List<String>,
     onStatus: (Long, String) -> Unit,
     onUpdate: (Opportunity) -> Unit,
     onDelete: (Long) -> Unit,
@@ -994,6 +999,17 @@ private fun PipelineScreen(
             }
         }
         Spacer(Modifier.height(13.dp))
+        if (activityLog.isNotEmpty()) {
+            Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Line)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("RECENT ACTIVITY", color = Emerald, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                    activityLog.take(4).forEach { entry ->
+                        Text(entry, color = TextMuted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Spacer(Modifier.height(9.dp))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${pipelineItems.size} RECORD(S)", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
