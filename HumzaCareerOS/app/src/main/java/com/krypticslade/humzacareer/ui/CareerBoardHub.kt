@@ -709,7 +709,7 @@ private fun JobPreparationDialog(
                                 )
                             } else {
                                 Text(
-                                    "This provider supports a real single-job application action. It uses your Youth4work profile and CV; review the job and profile before approving.",
+                                    "This provider supports a real single-job application action. It uses the CV stored on your Youth4work profile. Upload your current HCO resume from Settings → Youth4work first, then review the job and profile before approving.",
                                     color = TextMuted, fontSize = 13.sp
                                 )
                             }
