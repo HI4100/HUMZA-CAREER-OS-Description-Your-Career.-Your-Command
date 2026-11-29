@@ -193,6 +193,16 @@ private fun HumzaCareerApp(
         resumeFilePath.isNotBlank() ||
         prefs.getString("resume_analytics_name", "").orEmpty().isNotBlank() ||
         prefs.getString("resume_qa_name", "").orEmpty().isNotBlank()
+    val candidateRoles = remember(activeWorkspaceId) {
+        prefs.getString("profile_roles", "").orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+    }
+    val verifiedSkills = remember(activeWorkspaceId) {
+        (prefs.getString("verified_skills", "").orEmpty().split("|") +
+            prefs.getString("profile_skills", "").orEmpty().split(","))
+            .map { it.trim() }.filter { it.isNotBlank() }.toSet()
+    }
+    val preferredLocation = prefs.getString("profile_location", "").orEmpty()
+    val preferredEmployment = prefs.getString("profile_employment_type", "Internship") ?: "Internship"
     val resumeProfileLines = remember(activeWorkspaceId, refreshTick) {
         val prefix = if (prefs.getString("resume_analytics_name", "").orEmpty().isNotBlank()) "resume_analytics_" else "resume_qa_"
         fun value(key: String, fallback: String = ""): String =
@@ -316,6 +326,10 @@ private fun HumzaCareerApp(
                     resumeFilePath = resumeFilePath,
                     resumeProfileLines = resumeProfileLines,
                     candidateName = profileName,
+                    candidateRoles = candidateRoles,
+                    verifiedSkills = verifiedSkills,
+                    preferredLocation = preferredLocation,
+                    preferredEmployment = preferredEmployment,
                     onAdd = { opportunity ->
                         scope.launch(Dispatchers.IO) { database.insert(opportunity); withContext(Dispatchers.Main) { refreshTick++ } }
                     },
@@ -463,17 +477,19 @@ private fun openUrl(context: Context, value: String) {
     }
 }
 
-private fun portalSearchUrl(portal: String, query: String): String {
+private fun portalSearchUrl(portal: String, query: String, preferredLocation: String): String {
     val q = URLEncoder.encode(query, "UTF-8")
+    val location = URLEncoder.encode(preferredLocation.ifBlank { "India" }, "UTF-8")
+    val slug = query.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-')
     return when (portal) {
-        "LinkedIn" -> "https://www.linkedin.com/jobs/search/?keywords=$q&location=India"
+        "LinkedIn" -> "https://www.linkedin.com/jobs/search/?keywords=$q&location=$location"
         "Internshala" -> "https://internshala.com/internships/"
-        "Indeed" -> "https://in.indeed.com/jobs?q=$q&l=India"
-        "Naukri" -> "https://www.naukri.com/$q-jobs"
-        "Wellfound" -> "https://wellfound.com/role/r/$q"
+        "Indeed" -> "https://in.indeed.com/jobs?q=$q&l=$location"
+        "Naukri" -> "https://www.naukri.com/$slug-jobs"
+        "Wellfound" -> "https://wellfound.com/role/r/$slug"
         "Unstop" -> "https://unstop.com/internships"
         "Cutshort" -> "https://cutshort.io/jobs"
-        else -> "https://www.google.com/search?q=$q+internship+India"
+        else -> "https://www.google.com/search?q=$q+internship+$location"
     }
 }
 
@@ -673,6 +689,10 @@ private fun DiscoverScreen(
     resumeFilePath: String,
     resumeProfileLines: List<String>,
     candidateName: String,
+    candidateRoles: Set<String>,
+    verifiedSkills: Set<String>,
+    preferredLocation: String,
+    preferredEmployment: String,
     onAdd: (Opportunity) -> Unit,
     onUpdate: (Opportunity) -> Unit,
     onStatus: (Long, String) -> Unit,
@@ -681,6 +701,12 @@ private fun DiscoverScreen(
     onAi: (String, (String) -> Unit) -> Unit
 ) {
     var search by rememberSaveable { mutableStateOf("") }
+    val roleOptions = remember(candidateRoles, preferredEmployment) {
+        candidateRoles.sorted().ifEmpty {
+            listOf(if (preferredEmployment == "Internship") "Internship" else preferredEmployment)
+        }
+    }
+    var selectedRole by remember(roleOptions) { mutableStateOf(roleOptions.first()) }
     var showAdd by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Opportunity?>(null) }
     LaunchedEffect(sharedText) { if (sharedText.isNotBlank()) showAdd = true }
@@ -706,24 +732,46 @@ private fun DiscoverScreen(
             colors = fieldColors()
         )
         Spacer(Modifier.height(14.dp))
-        Text("SEARCH SOURCES", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("LinkedIn", "Internshala", "Indeed", "Naukri", "Wellfound", "Unstop", "Cutshort").forEach { portal ->
-                OutlinedButton(
-                    onClick = { onOpenUrl(portalSearchUrl(portal, "data analyst intern")) },
-                    border = BorderStroke(1.dp, Line),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
-                ) { Text(portal, fontSize = 11.sp) }
+        Text("YOUR TARGET ROLE", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("Choose a saved preference, then pick a job source.", color = TextMuted, fontSize = 13.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            roleOptions.chunked(2).forEach { group ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    group.forEach { role ->
+                        FilterChip(
+                            selected = selectedRole == role,
+                            onClick = { selectedRole = role },
+                            modifier = Modifier.weight(1f),
+                            label = { Text(role, fontSize = 13.sp, maxLines = 1) }
+                        )
+                    }
+                    if (group.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
-        Spacer(Modifier.height(9.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Location: " + preferredLocation.ifBlank { "India (choose on portal)" }, color = TextMuted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text("Type: $preferredEmployment", color = TextMuted, fontSize = 12.sp)
+        }
+        Text("SEARCH SOURCES", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        listOf("LinkedIn", "Internshala", "Indeed", "Naukri", "Wellfound", "Unstop", "Cutshort").chunked(2).forEach { group ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                group.forEach { portal ->
+                    OutlinedButton(
+                        onClick = { onOpenUrl(portalSearchUrl(portal, "$selectedRole $preferredEmployment", preferredLocation)) },
+                        modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                        border = BorderStroke(1.dp, Line),
+                        shape = RoundedCornerShape(13.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Panel, contentColor = TextPrimary)
+                    ) { Text(portal, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                }
+                if (group.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
         Surface(color = Panel, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Line)) {
-            Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Security, null, tint = Amber, modifier = Modifier.size(17.dp))
-                Text("Portals open externally. Add/import listings here; no portal credentials or CAPTCHA bypass is used.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.Security, null, tint = Amber, modifier = Modifier.size(18.dp))
+                Text("These links open each platform externally. HCO does not sign in or bypass site protections. Save verified listings here to prepare applications.", color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -753,7 +801,15 @@ private fun DiscoverScreen(
     }
 
     if (showAdd) {
-        AddOpportunityDialog(initialSharedText = sharedText, onDismiss = { showAdd = false; onShareConsumed() }, onSave = { opportunity -> onAdd(opportunity); showAdd = false; onShareConsumed() })
+        AddOpportunityDialog(
+            initialSharedText = sharedText,
+            initialRole = selectedRole,
+            preferredLocation = preferredLocation,
+            candidateRoles = candidateRoles,
+            verifiedSkills = verifiedSkills,
+            onDismiss = { showAdd = false; onShareConsumed() },
+            onSave = { opportunity -> onAdd(opportunity); showAdd = false; onShareConsumed() }
+        )
     }
     selected?.let { opportunity ->
         OpportunityDetailDialog(
@@ -831,13 +887,21 @@ private fun StatusPill(status: String) {
 }
 
 @Composable
-private fun AddOpportunityDialog(initialSharedText: String, onDismiss: () -> Unit, onSave: (Opportunity) -> Unit) {
+private fun AddOpportunityDialog(
+    initialSharedText: String,
+    initialRole: String,
+    preferredLocation: String,
+    candidateRoles: Set<String>,
+    verifiedSkills: Set<String>,
+    onDismiss: () -> Unit,
+    onSave: (Opportunity) -> Unit
+) {
     val sharedUrl = remember(initialSharedText) { Regex("https?://\\S+").find(initialSharedText)?.value?.trimEnd('.', ',', ')', ']') ?: "" }
     var company by remember { mutableStateOf("") }
-    var role by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("Mumbai / Remote India") }
+    var role by remember { mutableStateOf(initialRole.takeIf { it != "Internship" } ?: "") }
+    var location by remember { mutableStateOf(preferredLocation) }
     var stipend by remember { mutableStateOf("") }
-    var duration by remember { mutableStateOf("6 months") }
+    var duration by remember { mutableStateOf("") }
     var source by remember { mutableStateOf(if (initialSharedText.isNotBlank()) "Android Share" else "Manual") }
     var url by remember(initialSharedText) { mutableStateOf(sharedUrl) }
     var deadline by remember { mutableStateOf("") }
@@ -873,7 +937,9 @@ private fun AddOpportunityDialog(initialSharedText: String, onDismiss: () -> Uni
                             company = company.trim(), role = role.trim(), location = location.ifBlank { "Not specified" },
                             stipend = stipend.ifBlank { "Not disclosed" }, duration = duration.ifBlank { "Not specified" },
                             source = source.ifBlank { "Manual" }, url = url.trim(), description = description.trim(), deadline = deadline.trim(),
-                            matchScore = OpportunityIntelligence.estimateMatch(role, description, location), riskLevel = risk.first, riskNotes = risk.second
+                            matchScore = OpportunityIntelligence.estimateMatch(
+                                role, description, location, candidateRoles, verifiedSkills, preferredLocation
+                            ), riskLevel = risk.first, riskNotes = risk.second
                         )
                     )
                 }
