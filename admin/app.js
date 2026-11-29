@@ -13,7 +13,7 @@ async function guard(){
  state.user=session.user;
  const {data:membership,error}=await supabase.from("hco_admin_members").select("role,display_name,active").eq("user_id",session.user.id).maybeSingle();
  if(error||!membership?.active){await supabase.auth.signOut();showSignedIn(false);$("login-error").textContent="This account is not provisioned for HCO administration.";return;}
- state.role=membership.role;showSignedIn(true);$("connection").textContent="Secure · "+membership.role;$("identity").textContent=membership.display_name||session.user.email;
+ state.role=membership.role;showSignedIn(true);$("connection").textContent="Secure · "+membership.role;$("ingest").classList.toggle("hidden",!["owner","admin"].includes(state.role));$("identity").textContent=membership.display_name||session.user.email;
  await loadAll();
 }
 async function loadAll(){
