@@ -35,7 +35,7 @@ Deno.serve(async(req:Request)=>{
  const {data:userData,error:userError}=await verifier.auth.getUser(jwt);
  if(userError||!userData.user)return json({error:"Session is invalid or expired."},401);
  const {data:member,error:memberError}=await admin.from("hco_admin_members").select("role,active").eq("user_id",userData.user.id).maybeSingle();
- if(memberError||!member?.active)return json({error:"HCO admin access required."},403);
+ if(memberError||!member?.active||!["owner","admin"].includes(member.role))return json({error:"HCO owner/admin access required to run ingestion."},403);
  const {data:sources,error:sourceError}=await admin.from("hco_job_sources").select("id,source_key").eq("enabled",true).in("source_key",["jobicy","remotive","remoteok"]);
  if(sourceError)return json({error:sourceError.message},500);
  const report:any[]=[];
