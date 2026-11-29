@@ -1,4 +1,11 @@
 package com.krypticslade.humzacareer.ui
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.Image
+import com.krypticslade.humzacareer.R
 
 import com.krypticslade.humzacareer.data.ResumeDocumentImporter
 import kotlinx.coroutines.Dispatchers
@@ -87,7 +94,7 @@ fun HcoWelcomeScreen(onFinished: () -> Unit) {
         onFinished()
     }
     Box(
-        Modifier.fillMaxSize().background(Ink).padding(26.dp),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).background(Ink).padding(26.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -129,7 +136,11 @@ private fun BrandGlyph() {
         border = androidx.compose.foundation.BorderStroke(1.dp, AccentBorder)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text("H", color = Emerald, fontSize = 42.sp, fontWeight = FontWeight.Black)
+            Image(
+                painter = painterResource(R.drawable.hco_brand_mark),
+                contentDescription = "HCO logo",
+                modifier = Modifier.size(58.dp)
+            )
         }
     }
 }
@@ -212,7 +223,7 @@ fun HcoOnboardingScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().background(Ink).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().background(Ink).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("BUILD YOUR CAREER PROFILE", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.2.sp)
@@ -244,23 +255,6 @@ fun HcoOnboardingScreen(
                     Text("Start with your resume", color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text("Upload it once. HCO scans it on this device and fills in your profile for you. Nothing is sent to an AI or job site during scanning.",
                         color = TextMuted, fontSize = 16.sp, lineHeight = 21.sp)
-                    Button(
-                        onClick = { resumePicker.launch(arrayOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain")) },
-                        enabled = !importing,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        if (importing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = OnAccent)
-                        else Text("Upload & scan resume", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    }
-                    OutlinedButton(
-                        onClick = { resumeMode = "create"; page = 1; importError = ""; importNotice = "Create your resume by completing the sections below." },
-                        enabled = !importing,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Emerald),
-                        shape = RoundedCornerShape(16.dp)
-                    ) { Text("I don't have a resume — create one", color = Emerald, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                     if (importError.isNotBlank()) {
                         Surface(color = WarningSurface, shape = RoundedCornerShape(13.dp)) {
                             Text(importError, Modifier.padding(13.dp), color = RedSoft, fontSize = 14.sp)
@@ -352,6 +346,27 @@ fun HcoOnboardingScreen(
             }
             }
         }
+        if (page == 0) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Button(
+                    onClick = { resumePicker.launch(arrayOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain")) },
+                    enabled = !importing,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    if (importing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = OnAccent)
+                    else Text("Upload & scan resume", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = { resumeMode = "create"; page = 1; importError = ""; importNotice = "Create your resume by completing the sections below." },
+                    enabled = !importing,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Emerald),
+                    shape = RoundedCornerShape(16.dp)
+                ) { Text("I don't have a resume — create one", color = Emerald, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (page > 0) OutlinedButton(
                 onClick = { page-- }, modifier = Modifier.weight(1f).heightIn(min = 60.dp),
@@ -420,7 +435,7 @@ fun HcoWorkspaceUnlockScreen(
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     Box(
-        Modifier.fillMaxSize().background(Ink).padding(24.dp),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().background(Ink).padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
