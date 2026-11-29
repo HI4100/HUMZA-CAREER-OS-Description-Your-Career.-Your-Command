@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,7 +88,7 @@ fun HcoWelcomeScreen(onFinished: () -> Unit) {
         onFinished()
     }
     Box(
-        Modifier.fillMaxSize().background(Ink).padding(26.dp),
+        Modifier.fillMaxSize().background(Ink).systemBarsPadding().padding(26.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -250,7 +251,7 @@ fun HcoOnboardingScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().background(Ink).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().background(Ink).systemBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("LET'S SET UP YOUR CAREER SPACE", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.1.sp)
@@ -524,7 +525,7 @@ fun HcoWorkspaceUnlockScreen(
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     Box(
-        Modifier.fillMaxSize().background(Ink).padding(24.dp),
+        Modifier.fillMaxSize().background(Ink).systemBarsPadding().padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(

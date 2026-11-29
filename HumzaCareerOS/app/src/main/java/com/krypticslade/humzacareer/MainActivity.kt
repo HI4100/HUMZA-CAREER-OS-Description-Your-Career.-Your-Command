@@ -638,7 +638,7 @@ private fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("LOCAL-FIRST · PRIVATE BY DESIGN", fontSize = 9.sp, letterSpacing = 1.sp, color = TextMuted)
                     Spacer(Modifier.weight(1f))
-                    Text("v1.3.0", fontSize = 12.sp, color = TextMuted)
+                    Text("v1.3.1", fontSize = 12.sp, color = TextMuted)
                 }
             }
         }
@@ -1914,7 +1914,7 @@ private fun SettingsScreen(
                         }
                     }
                     Text("Made by Humza Warsi (Kryptic Slade) ✨✨", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Version 1.3.0 · Android · Private local workspaces", color = TextMuted, fontSize = 12.sp)
+                    Text("Version 1.3.1 · Android · Private local workspaces", color = TextMuted, fontSize = 12.sp)
                 }
             }
             if (message.isNotBlank()) item { Text(message, color = Emerald, fontSize = 10.sp) }
