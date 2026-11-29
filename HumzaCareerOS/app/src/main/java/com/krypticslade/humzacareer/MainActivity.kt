@@ -144,6 +144,13 @@ private fun HumzaCareerApp(
     val context = appContext
     val workspaceManager = remember { WorkspaceManager(context) }
     var activeWorkspaceId by remember { mutableStateOf(workspaceManager.activeId()) }
+    var authorizedWorkspaceId by remember {
+        mutableStateOf(if (workspaceManager.requiresPin(workspaceManager.activeId())) "" else workspaceManager.activeId())
+    }
+    val workspaceName = remember(activeWorkspaceId) {
+        workspaceManager.list().firstOrNull { it.id == activeWorkspaceId }?.name ?: "Private workspace"
+    }
+    val workspaceLocked = workspaceManager.requiresPin(activeWorkspaceId) && authorizedWorkspaceId != activeWorkspaceId
     val prefs = remember(activeWorkspaceId) {
         context.getSharedPreferences(workspaceManager.preferencesName(activeWorkspaceId), Context.MODE_PRIVATE)
     }
@@ -188,7 +195,7 @@ private fun HumzaCareerApp(
         }
     }
 
-    LaunchedEffect(activeWorkspaceId, refreshTick) { reload() }
+    LaunchedEffect(activeWorkspaceId, refreshTick, workspaceLocked) { if (!workspaceLocked) reload() }
 
     val runAi: (String, (String) -> Unit) -> Unit = { prompt, callback ->
         scope.launch {
@@ -290,6 +297,7 @@ private fun HumzaCareerApp(
                     currentWorkspaceId = activeWorkspaceId,
                     onWorkspaceSwitch = { id ->
                         workspaceManager.setActive(id)
+                        authorizedWorkspaceId = id
                         activeWorkspaceId = id
                     },
                     onProfileSaved = { profileName = it },
@@ -314,7 +322,13 @@ private fun HumzaCareerApp(
         }
     }
 
-    if (showWelcome) {
+    if (workspaceLocked) {
+        HcoWorkspaceUnlockScreen(workspaceName = workspaceName) { pin ->
+            val unlocked = workspaceManager.verifyPin(activeWorkspaceId, pin)
+            if (unlocked) authorizedWorkspaceId = activeWorkspaceId
+            unlocked
+        }
+    } else if (showWelcome) {
         HcoWelcomeScreen {
             prefs.edit().putBoolean("intro_seen", true).apply()
             showWelcome = false
