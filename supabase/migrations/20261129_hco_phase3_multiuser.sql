@@ -70,15 +70,15 @@ drop policy if exists "Users manage their own career opportunities" on public.ca
 create policy "Users manage their own career opportunities"
     on public.career_opportunities
     for all to authenticated
-    using (auth.uid() = user_id)
-    with check (auth.uid() = user_id);
+    using ((select auth.uid()) = user_id)
+    with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users manage their own career interviews" on public.career_interviews;
 create policy "Users manage their own career interviews"
     on public.career_interviews
     for all to authenticated
-    using (auth.uid() = user_id)
-    with check (auth.uid() = user_id);
+    using ((select auth.uid()) = user_id)
+    with check ((select auth.uid()) = user_id);
 
 grant select, insert, update, delete on public.career_opportunities to authenticated;
 grant select, insert, update, delete on public.career_interviews to authenticated;
