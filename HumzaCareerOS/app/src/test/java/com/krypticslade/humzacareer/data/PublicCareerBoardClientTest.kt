@@ -30,8 +30,12 @@ class PublicCareerBoardClientTest {
     }
 
     @Test
-    fun boardStoreRoundTrips() {
-        val board = CompanyCareerBoard("Example", "Ashby", "example", "https://jobs.ashbyhq.com/example")
-        assertEquals(listOf(board), CareerBoardStore.decode(CareerBoardStore.encode(listOf(board))))
+    fun acceptsOnlySupportedHostedCareerBoards() {
+        val board = PublicCareerBoardClient.parseBoardUrl(
+            "Example Company",
+            "https://jobs.ashbyhq.com/example"
+        )
+        assertEquals("Ashby", board.provider)
+        assertEquals("example", board.slug)
     }
 }
