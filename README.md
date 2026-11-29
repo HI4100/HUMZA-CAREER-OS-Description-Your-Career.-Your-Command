@@ -20,7 +20,7 @@ This is the current development release lane. Do not treat the branch as release
 - White and emerald default design; Light, Dark and System appearance.
 - Animated welcome flow and full-screen dashboard/navigation.
 - Resume-first onboarding with local PDF, DOCX and TXT extraction, plus guided resume creation.
-- Two editable resume tracks and local PDF export.
+- Two editable resume tracks, standard PDF export and job-specific AI-tailored resume drafts with editable PDF export.
 - Public job-board discovery for Greenhouse, Lever and Ashby, user-configured RSS feeds, manual import, Android share import and external portal handoff.
 - Profile-aware match estimates, resume-to-job keyword coverage and conservative risk indicators.
 - INR stipend normalization for clearly labeled amounts and pay periods.
