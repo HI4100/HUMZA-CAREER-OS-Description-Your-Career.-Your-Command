@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07140f">
+  <title>HCO Control Room</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="ambient"></div>
+  <header class="topbar"><a class="brand" href="./"><span class="brand-mark">H</span><span>HCO <small>CONTROL ROOM</small></span></a><div class="top-actions"><span id="connection" class="pill">Offline</span><button id="signout" class="ghost hidden">Sign out</button></div></header>
+  <main>
+    <section id="login" class="login-wrap">
+      <div class="eyebrow">PRIVILEGED WORKSPACE</div><h1>Quality at<br><em>career scale.</em></h1>
+      <p class="muted">A separate operations console for source health, listing quality and moderation. Candidate resumes and private application records are not available here.</p>
+      <form id="login-form" class="panel login-panel"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Sign in securely</button><p id="login-error" class="error" aria-live="polite"></p></form>
+      <p class="micro">Access is restricted to users explicitly provisioned in the HCO admin allow-list.</p>
+    </section>
+    <section id="app" class="hidden">
+      <div class="hero"><div><div class="eyebrow">OPERATIONS / OVERVIEW</div><h1>Control <em>Room</em></h1><p class="muted">Monitor the shared job catalogue. Review before publication.</p></div><button id="refresh" class="secondary">↻ Refresh data</button></div>
+      <div id="notice" class="notice hidden" role="status"></div>
+      <div class="stats">
+        <article class="stat"><span>Published listings</span><strong id="stat-approved">—</strong><small>Visible to candidates</small></article>
+        <article class="stat"><span>Awaiting review</span><strong id="stat-pending">—</strong><small>Needs quality checks</small></article>
+        <article class="stat"><span>Rejected / duplicate</span><strong id="stat-rejected">—</strong><small>Excluded from discovery</small></article>
+        <article class="stat"><span>Active sources</span><strong id="stat-sources">—</strong><small>Configured connectors</small></article>
+      </div>
+      <nav class="tabs"><button class="tab active" data-tab="listings">Listings review</button><button class="tab" data-tab="sources">Source registry</button><button class="tab" data-tab="runs">Feed health</button><button class="tab" data-tab="governance">Governance</button></nav>
+      <section id="panel-listings" class="panel section-panel">
+        <div class="section-head"><div><div class="eyebrow">TRUST & QUALITY</div><h2>Listing moderation</h2></div><select id="status-filter" aria-label="Filter listing status"><option value="pending">Pending review</option><option value="approved">Published</option><option value="rejected">Rejected</option><option value="duplicate">Duplicates</option><option value="all">All listings</option></select></div>
+        <div class="toolbar"><input id="listing-search" placeholder="Search company, role or location" aria-label="Search listings"><span id="listing-count" class="muted"></span></div>
+        <div id="listings" class="listing-list"><div class="empty">Sign in to load listings.</div></div>
+      </section>
+      <section id="panel-sources" class="panel section-panel hidden"><div class="section-head"><div><div class="eyebrow">CONNECTOR GOVERNANCE</div><h2>Source registry</h2></div></div><p class="muted">Enable and classify trusted public sources. Candidate OAuth is not the same as employer-side application API permission.</p><div id="sources" class="source-list"></div></section>
+      <section id="panel-runs" class="panel section-panel hidden"><div class="section-head"><div><div class="eyebrow">RELIABILITY</div><h2>Feed health</h2></div></div><div id="runs" class="table-wrap"></div></section>
+      <section id="panel-governance" class="panel section-panel hidden"><div class="eyebrow">PRIVACY BY DESIGN</div><h2>Separate data planes</h2><div class="governance-grid"><article><h3>Candidate data</h3><p>Resume files, extracted resume text, private notes, personal applications and interview details remain in the candidate workspace. They are not exposed to this console.</p></article><article><h3>Shared catalogue</h3><p>Only public job listing fields, source health, moderation decisions and quality metadata belong in the shared catalogue.</p></article><article><h3>Admin access</h3><p>Access is granted by an owner-managed allow-list. Users cannot promote themselves. Use least-privilege roles and revoke access when staff leave.</p></article><article><h3>Platform integrations</h3><p>Direct apply is available only where a provider officially authorizes candidate-side submission. Unsupported portals use official handoff, not credential scraping or CAPTCHA bypass.</p></article></div><div class="callout">Before first admin login, add the account's Auth user UUID to <code>hco_admin_members</code> through the Supabase SQL editor. Never put a service-role key in this app.</div></section>
+      <footer>HCO 4.0 · Separate admin plane · Public listings only · <span id="identity"></span></footer>
+    </section>
+  </main>
+</body></html>
