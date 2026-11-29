@@ -1,9 +1,9 @@
 package com.krypticslade.humzacareer.data
 
 import android.content.Context
-import android.text.Html
 import org.json.JSONArray
 import org.json.JSONObject
+import org.jsoup.Jsoup
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -332,8 +332,8 @@ object GlobalJobSourceClient {
         skills: List<String>,
         preferredLocation: String
     ): Opportunity {
-        val description = Html.fromHtml(rawDescription, Html.FROM_HTML_MODE_LEGACY)
-            .toString().replace(Regex("\\s+"), " ").trim().take(18_000)
+        val description = Jsoup.parse(rawDescription).text()
+            .replace(Regex("\\s+"), " ").trim().take(18_000)
         val risk = OpportunityIntelligence.assessRisk(description, compensation)
         return Opportunity(
             company = company.take(160),
