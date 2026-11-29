@@ -1674,7 +1674,22 @@ private fun SettingsScreen(
                 Youth4workAccountCard(
                     repository = youth4workRepository,
                     connectionVersion = youth4workConnectionVersion,
-                    onOpenAuthorization = onOpenYouth4workAuthorization
+                    onOpenAuthorization = onOpenYouth4workAuthorization,
+                    onSyncApplications = { providerApplications ->
+                        scope.launch {
+                            val synced = withContext(Dispatchers.IO) {
+                                providerApplications.count {
+                                    database.recordConfirmedProviderApplication(it) > 0
+                                }
+                            }
+                            refreshTick++
+                            android.widget.Toast.makeText(
+                                context,
+                                "$synced verified Youth4work application(s) reconciled to your pipeline.",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
                 )
             }
             item {
