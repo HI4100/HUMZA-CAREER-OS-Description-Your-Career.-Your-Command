@@ -1,0 +1,7 @@
+drop policy if exists "Owners and admins manage job sources" on public.hco_job_sources;
+create policy "Admin team reads job sources" on public.hco_job_sources for select to authenticated using(exists(select 1 from public.hco_admin_members m where m.user_id=(select auth.uid()) and m.active));
+create policy "Owners and admins insert job sources" on public.hco_job_sources for insert to authenticated with check(exists(select 1 from public.hco_admin_members m where m.user_id=(select auth.uid()) and m.active and m.role in ('owner','admin')));
+create policy "Owners and admins update job sources" on public.hco_job_sources for update to authenticated using(exists(select 1 from public.hco_admin_members m where m.user_id=(select auth.uid()) and m.active and m.role in ('owner','admin'))) with check(exists(select 1 from public.hco_admin_members m where m.user_id=(select auth.uid()) and m.active and m.role in ('owner','admin')));
+create policy "Owners and admins delete job sources" on public.hco_job_sources for delete to authenticated using(exists(select 1 from public.hco_admin_members m where m.user_id=(select auth.uid()) and m.active and m.role in ('owner','admin')));
+drop policy if exists "Admin team reads source runs" on public.hco_source_runs;
+create policy "Admin team reads source runs" on public.hco_source_runs for select to authenticated using(exists(select 1 from public.hco_admin_members m where m.user_id=(select auth.uid()) and m.active));
