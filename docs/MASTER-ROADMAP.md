@@ -1,113 +1,112 @@
-# HUMZA CAREER OS — Master Roadmap
+# HUMZA CAREER OS — HCO 2.0 Launch Edition
 
-**Product:** HUMZA CAREER OS (HCO)  
 **Tagline:** Your Career. Your Command.  
 **Creator credit:** Made by Humza Warsi (Kryptic Slade) ✨✨  
-**Roadmap baseline:** 29 November 2026
+**Release lane:** release/2.0-launch-edition  
+**Android version target:** 2.0.0 (versionCode 4)  
+**Status:** Development release branch; CI and device validation are release gates.
 
-This roadmap tracks the gap between the current Android baseline and the larger HCO vision. A feature is not marked complete until code exists, tests cover its critical behavior, and the corresponding build or device check passes.
+HCO is an offline-first Android career workspace. A feature is not complete merely because a screen or button exists: its behavior must be implemented, tested, and accurately described. This document separates source-level capabilities from release acceptance.
 
-## Current release lane — 1.1 foundation
+## Phase 1 — Product foundation
 
-**Status: source archive and cloud build workflow present; first green CI build is still the release gate.**
+### Implemented in the current source branch
+- Native Kotlin and Jetpack Compose Android application.
+- White and emerald default palette, with Light, Dark and System appearance modes persisted.
+- Animated welcome sequence and creator credit.
+- Dashboard, five primary navigation destinations, responsive cards and guided empty states.
+- Resume-first onboarding: upload PDF, DOCX or TXT and extract text locally; review detected fields before saving.
+- Guided resume creation when no resume is available.
+- Role and work-style choices through selectable controls.
+- Profile editing, two resume tracks and local PDF export.
+- Local settings, private workspaces and a phone-triggered cloud build workflow.
 
-- Kotlin + Jetpack Compose app shell with the black/emerald theme.
-- Local opportunity tracker, dashboard metrics, search and status flow.
-- Manual entry and Android share-sheet text import.
-- Basic rule-based relevance and caution indicators.
-- Two resume content tracks with local PDF export.
-- Follow-up tracking, reminders and notification scheduling.
-- Offline interview preparation and skills checklist.
-- RSS/Atom feed import and CSV export.
-- Optional user-supplied OpenAI-compatible endpoint; credentials protected by Android Keystore.
-- Phone-triggered GitHub Actions workflow to test, lint, build, verify and package the debug APK.
+### Phase 1 acceptance still required
+- Latest CI run must pass unit tests, Android Lint and APK assembly.
+- Verify onboarding persistence, resume import, settings, navigation and error states on a physical Android device.
+- Review accessibility, text scaling, touch targets and remaining Lint findings.
+- Do not mark Phase 1 release-accepted until these checks are recorded.
 
-## Release 1.2 — reliability and data safety
+## Phase 2 — Complete career intelligence
 
-1. Add unit tests for application status rules, match scoring and risk-language rules.
-2. Add explicit SQLite schema migrations and database integrity tests.
-3. Add duplicate-import handling, robust URL normalization and import error reporting.
-4. Add export/restore validation, safe file handling and a clear data-loss warning.
-5. Review notification permission flows and Android 8–15 behavior.
-6. Resolve all lint errors; review and either fix or document remaining warnings.
-7. Add automated accessibility checks for labels, contrast and tap-target sizing.
+### Implemented in the current source branch
+- **Job discovery:** manual entry, Android share import, user-configured public RSS/Atom feeds, supported Greenhouse, Lever and Ashby public career boards, plus external portal search handoff.
+- **Job intelligence:** profile-aware matching estimates, source provenance, duplicate URL checks and payment-language caution flags.
+- **Resume Studio:** locally imported PDF/DOCX/TXT content, two editable resume tracks, PDF export, AI-assisted tailored cover letters and generated application answer packs.
+- **Application CRM:** local SQLite opportunity records, application stages, notes, follow-up dates, submission-evidence gate and activity logging.
+- **Interview preparation:** offline question bank, skill checklist and optional AI-assisted practice / skill-gap coaching.
+- **Company signals:** saved URL domain, board-source indicator, disclosure warnings and payment-risk prompts.
+- **Salary intelligence:** extracts clearly INR-denominated compensation with an explicit daily, weekly, monthly or annual period and normalizes it to an approximate monthly value.
+- **Email intelligence:** local message classifier for application receipt, assessment, interview, offer and rejection updates; previews the suggested CRM change and requires user approval.
+- **Career analytics:** CRM totals, recorded response milestones, average match estimate and resume-to-job keyword coverage.
+- **Notifications:** daily follow-up checks and reminders for job deadlines within the next three days.
+- **Application preparation:** creates editable cover-letter and common-answer drafts using the candidate profile, saves preparation notes, offers Android Autofill for supported standard fields, and opens the saved official application URL.
 
-**Exit gate:** tests pass, lint has no errors, APK builds, and a manual install/smoke test is recorded.
+### Phase 2 capability boundaries
+- The Greenhouse, Lever and Ashby connectors read public company career-board endpoints. Other portals are opened for user-led search and application.
+- Public-board discovery is not universal scraping. No login, CAPTCHA, bot-check or platform restriction is bypassed.
+- Platform selections are preferences, not connected accounts.
+- Direct external submission is not implemented for the listed portals. A real submission must be completed externally and confirmed with evidence, or completed through a future supported and authorized integration.
+- Android Autofill only offers saved name, email and phone values when a form exposes compatible standard fields and the user enables HCO as the Android Autofill provider.
+- Email intelligence analyzes text the user pastes or shares. It does not read an inbox or connect to Gmail/Outlook.
+- Company signals are review aids, not independent legal-entity, recruiter or employer verification.
+- Compensation normalization currently supports clearly INR-denominated amounts and recognized pay periods. It does not convert foreign currencies or infer missing periods.
+- Resume-to-job keyword coverage is not a proprietary ATS score and does not guarantee eligibility.
+- AI features require an endpoint and key configured by the user. The AI provider may charge for requests; prompts are sent only when the user invokes an AI action.
 
-## Release 1.3 — independent workspaces
+### Phase 2 acceptance still required
+- Unit tests for all new classifiers, normalization and matching logic must pass.
+- Exercise the public job-board import and duplicate handling with real supported boards.
+- Validate tailored content against several representative resumes and job descriptions; ensure no unsupported qualifications are introduced.
+- Verify CRM transitions, email approval, evidence requirements, notification behavior and Autofill on device.
+- Run Android Lint and review security / privacy findings.
+- Do not mark the phase accepted while any advertised feature is broken or unverified.
 
-1. Create up to five local user workspaces with separate databases or strictly scoped storage.
-2. Add explicit workspace creation, switch, rename, export and deletion flows.
-3. Ensure opportunity records, resumes, notes, preferences and AI settings never leak across workspaces.
-4. Add optional app lock and privacy-safe notification previews.
-5. Add tests proving workspace isolation and safe workspace deletion.
+## Phase 3 — Security and multi-user architecture
 
-**Exit gate:** cross-workspace isolation tests pass; migration and backup/restore are verified.
+### Current foundation
+- Separate local workspaces with distinct app-private databases, preferences and AI-key namespaces.
+- Optional workspace PIN protection and workspace switching.
+- AI API keys encrypted at rest using Android Keystore.
 
-## Release 1.4 — job discovery and opportunity intelligence
+### Still required
+- Automated cross-workspace isolation tests for resumes, jobs, settings, credentials, notes and activity.
+- Workspace rename, export, deletion and recovery behavior review.
+- Encrypted backup and restore with integrity validation.
+- Account authentication, server-side authorization and optional cloud synchronization are not implemented.
+- No admin companion has access to private user records. Any future sharing must be consent-based and permission-scoped.
 
-1. Build a source-adapter interface with source provenance, timestamps and freshness.
-2. Support manual entry, Android share import and permitted public RSS/Atom feeds first.
-3. Add official APIs/authorized partner sources only where available and permitted.
-4. Add deduplication, salary/stipend normalization, deadline parsing and source reliability markers.
-5. Add explainable match scoring against the selected resume profile and skill evidence.
+**Exit gate:** isolation tests and recovery tests pass; any cloud service is opt-in, least-privilege and independently security reviewed.
 
-**Boundary:** no CAPTCHA bypass, credential harvesting, anti-bot evasion or unsupported scraping. No invented job listings.
+## Phase 4 — Quality assurance and public release
 
-## Release 1.5 — Resume Studio and ATS preparation
+### Required release work
+- Full unit and integration test suite.
+- Database migration, duplicate-import, backup and recovery tests.
+- Android Lint review and dependency/security checks.
+- Performance, accessibility and UI validation.
+- Physical-device installation and smoke testing.
+- Crash, error and offline behavior review.
+- User-controlled production signing key and verified release signing.
+- Versioned APK, source archive, hashes, build report and release notes.
+- App icon, screenshots, privacy policy and store disclosures.
+- Installation guide and final feature/limitation report.
 
-1. Add structured resume sections with editable experience, education, projects and skills.
-2. Add PDF export templates and formatting validation.
-3. Add DOCX import/export only with a reliable parser/exporter and tests.
-4. Build transparent job-description keyword mapping and gap analysis.
-5. Keep ATS scores labeled as estimates, with the matching evidence visible.
+**Exit gate:** no known critical or high-severity defects, all required tests pass, production signing is verified and physical-device acceptance is recorded.
 
-## Release 1.6 — company, stipend and offer intelligence
+## Development rules
+1. Work on the release branch; do not destabilize main.
+2. Preserve working features and data compatibility.
+3. No placeholder controls marked as complete.
+4. No fabricated jobs, credentials, qualifications or submission confirmations.
+5. No uncontrolled mass applications or unauthorized portal automation.
+6. No unnecessary paid infrastructure or billing changes.
+7. Keep the Android-phone-first build and testing workflow.
+8. Never share the release keystore or its password in chat.
 
-1. Track company research sources and verification dates.
-2. Distinguish verified facts, source statements, user notes and model-generated suggestions.
-3. Compare stipend, duration, payment schedule, work mode, costs and contract terms.
-4. Detect risk language as a review prompt, not a definitive fraud verdict.
-5. Keep a source-linked offer decision record.
-
-## Release 1.7 — application CRM and communications
-
-1. Add a calendar view, interview schedule and reminder controls.
-2. Add email integration only through user-authorized provider connections.
-3. Parse application/interview updates with preview and user approval before saving.
-4. Record submission evidence only when the user confirms a real submission.
-5. Add explicit consent and disconnect/delete controls for every integration.
-
-## Release 1.8 — AI workspace and career agents
-
-1. Add reusable, user-editable AI workflows for resume review, job analysis and interview practice.
-2. Add provider configuration profiles, request history and token/cost visibility where provider data supports it.
-3. Add safe local fallback behavior when the AI provider is unavailable.
-4. Label generated content and require review before any external action.
-5. Keep API keys encrypted at rest; never commit credentials or logs containing secrets.
-
-## Release 1.9 — release engineering and optional sync
-
-1. Add persistent release signing only after the owner creates and safely backs up a keystore.
-2. Store signing values only as GitHub encrypted secrets; never upload the keystore to Git.
-3. Create reproducible versioned release artifacts with hashes and build provenance.
-4. Evaluate optional sync after the local multi-workspace model is stable.
-5. Do not create paid infrastructure or enable billing without explicit approval.
-
-## Global release gates
-
-- **Truthfulness:** no feature is advertised before implementation and verification.
-- **Build:** GitHub Actions unit tests, Android lint and APK assembly pass.
-- **Security:** no secrets in source, logs or exported diagnostic reports.
-- **Privacy:** users can see, export and delete their local data.
-- **Control:** external submissions and integrations require explicit user approval.
-- **Compatibility:** API 26 minimum and supported Android versions are checked on real devices.
-- **Phone-first:** a user can trigger builds and retrieve artifacts from GitHub Mobile.
-
-## Next active actions
-
-1. Complete the first physical-device installation and smoke test using `docs/INSTALL-AND-SMOKE-TEST.md`; record device model, Android version and results.
-2. Add SQLite schema migration, duplicate-import, backup/restore and workspace-isolation tests.
-3. Review the 21 legacy lint warnings from the first clean baseline; prioritize accessibility, security and Android compatibility findings before cosmetic modernization.
-4. Design the five-workspace boundary model and cross-workspace access tests before adding cloud sync.
-5. Evaluate stable release signing only after the owner has a secure, backed-up keystore and explicitly approves GitHub encrypted-secret setup.
+## Current next actions
+1. Finish the HCO 2.0 CI build and repair any failures.
+2. Review Lint and regression test results.
+3. Run the physical-device smoke checklist.
+4. Close remaining Phase 2 defects and record limitations.
+5. Advance to Phase 3 only after Phase 2's exit criteria are satisfied.
