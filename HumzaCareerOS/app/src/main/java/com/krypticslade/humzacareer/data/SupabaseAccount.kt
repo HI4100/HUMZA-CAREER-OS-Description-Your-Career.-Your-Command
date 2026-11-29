@@ -38,14 +38,14 @@ private data class StoredAccount(
 
 /**
  * Supabase Auth and PostgREST adapter.
- * Only the public anon key belongs in the Android client. RLS is the security
- * boundary; a service-role key must never be shipped in this application.
+ * Only the public publishable key belongs in the Android client. RLS is the
+ * security boundary; a secret/service-role key must never ship in this application.
  * Refresh tokens are encrypted with a workspace-specific Android Keystore key.
  * Resume files and extracted resume text remain local to the phone.
  */
 class HcoAccountRepository(context: Context, workspaceId: String = "owner") {
     private val baseUrl = BuildConfig.HCO_SUPABASE_URL.trim().trimEnd('/')
-    private val anonKey = BuildConfig.HCO_SUPABASE_ANON_KEY.trim()
+    private val publicApiKey = BuildConfig.HCO_SUPABASE_PUBLISHABLE_KEY.trim()
     private val prefs = context.applicationContext.getSharedPreferences(
         "hco_auth_secure_" + safeWorkspace(workspaceId),
         Context.MODE_PRIVATE
@@ -53,7 +53,7 @@ class HcoAccountRepository(context: Context, workspaceId: String = "owner") {
     private val keyAlias = "hco_auth_" + safeWorkspace(workspaceId)
 
     val isConfigured: Boolean
-        get() = baseUrl.startsWith("https://") && anonKey.isNotBlank()
+        get() = baseUrl.startsWith("https://") && publicApiKey.isNotBlank()
 
     fun accountEmail(): String? = readStoredAccount()?.email?.takeIf { it.isNotBlank() }
 
@@ -206,7 +206,7 @@ class HcoAccountRepository(context: Context, workspaceId: String = "owner") {
             requestMethod = method
             connectTimeout = 15_000
             readTimeout = 25_000
-            setRequestProperty("apikey", anonKey)
+            setRequestProperty("apikey", publicApiKey)
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("X-Client-Info", "HCO-Android/3.0")
@@ -241,8 +241,8 @@ class HcoAccountRepository(context: Context, workspaceId: String = "owner") {
 
     private fun requireConfigured() {
         check(isConfigured) {
-            "Cloud accounts are not configured in this build. Add HCO_SUPABASE_URL and " +
-                "HCO_SUPABASE_ANON_KEY to local.properties, apply the Phase 3 SQL migration, then rebuild."
+            "Cloud accounts are not configured in this build. Set HCO_SUPABASE_URL and " +
+                "HCO_SUPABASE_PUBLISHABLE_KEY, apply the Phase 3 SQL migration, then rebuild."
         }
     }
 
