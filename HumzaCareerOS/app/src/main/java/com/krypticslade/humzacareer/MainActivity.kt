@@ -177,6 +177,7 @@ private fun HumzaCareerApp(
     val database = remember(activeWorkspaceId) { CareerDatabase(context, activeWorkspaceId) }
     val secretStore = remember(activeWorkspaceId) { SecretStore(context, activeWorkspaceId) }
     val scope = rememberCoroutineScope()
+    val hapticView = (context as? ComponentActivity)?.window?.decorView
 
     var selectedTab by remember(activeWorkspaceId) { mutableStateOf(MainTab.HOME.name) }
     var opportunities by remember(activeWorkspaceId) { mutableStateOf(emptyList<Opportunity>()) }
@@ -254,7 +255,10 @@ private fun HumzaCareerApp(
                     }
                     NavigationBarItem(
                         selected = selectedTab == tab.name,
-                        onClick = { selectedTab = tab.name },
+                        onClick = {
+                            hapticView?.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                            selectedTab = tab.name
+                        },
                         icon = { Icon(icon, contentDescription = tab.title) },
                         label = { Text(tab.title, fontSize = 14.sp) },
                         colors = NavigationBarItemDefaults.colors(
