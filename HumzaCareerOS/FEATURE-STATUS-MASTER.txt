@@ -1,68 +1,74 @@
-HUMZA CAREER OS — HCO 2.0 FEATURE STATUS
+HUMZA CAREER OS — HCO 3.0 FEATURE STATUS
 ========================================
 
 RELEASE LANE
-- Branch: release/2.0-launch-edition
-- App version target: 2.0.0 (versionCode 4)
-- Status: implementation branch; CI and physical-device release checks remain required.
+- Branch: release/3.0-security-multiuser
+- App version target: 3.0.0 (versionCode 5)
+- Status: Phase 3 source implemented; backend configuration, CI and owner/device acceptance remain required.
 
-IMPLEMENTED IN SOURCE — SUBJECT TO CURRENT BRANCH TESTING
-- Kotlin + Jetpack Compose Android application.
-- White / emerald default appearance; Light, Dark and System modes.
-- Animated welcome flow, dashboard, navigation and local profile settings.
-- Resume-first onboarding with local PDF, DOCX and TXT extraction.
-- Guided resume creation when a resume is not available.
-- Two editable resume profiles, local PDF export and job-specific AI-tailored resume drafts with editable PDF export.
-- Local SQLite opportunity and application tracker.
-- Manual entry, Android share import and deduplication by application URL.
-- Public career-board readers for Greenhouse, Lever and Ashby.
-- User-configured public RSS/Atom feed import and scheduled sync.
-- Profile-aware match estimates and conservative payment-language warnings.
-- Resume-to-job keyword coverage analysis; not a commercial ATS score.
-- INR compensation normalization when currency and pay period are explicit.
-- Company/listing source signals and verification warnings; not legal or employer verification.
-- AI-assisted tailored cover letters and common application answer packs, using a user-configured endpoint.
-- Application status pipeline, notes, follow-ups and evidence-gated submission confirmation.
-- Local email-message classification with an approval step before changing a CRM stage.
-- Offline interview preparation, skills checklist and optional AI coaching.
-- Career analytics based on recorded CRM data.
-- Daily follow-up and near-term deadline notifications.
-- Android Autofill assistant for supported standard name, email and phone fields.
-- Activity log and CSV export.
-- Workspace-specific database, preferences and encrypted AI-key namespace.
-- Optional workspace PIN protection.
-- GitHub Actions Android build workflow.
+IMPLEMENTED IN SOURCE — VERIFY WITH CURRENT CI
+- Native Kotlin + Jetpack Compose Android application with six primary destinations.
+- White / emerald design, Light / Dark / System modes, animated welcome flow and dashboard.
+- Resume-first onboarding with local PDF, DOCX and TXT extraction, guided resume creation, two editable resume tracks, standard and job-tailored PDF export.
+- Job discovery from public Youth4work, Jobicy, Remotive and Remote OK feeds, saved Greenhouse / Lever / Ashby boards and user-configured RSS/Atom feeds.
+- Youth4work result paging up to four pages per query/type, source attribution, original listing URL and profile-aware match estimate.
+- Periodic, network-aware public-job refresh; source caching and duplicate URL handling.
+- Local SQLite CRM with application stages, notes, follow-ups, activity log and submission evidence checks.
+- AI-generated cover letters and common job-specific answer packs, editable and saved before official-page handoff.
+- Youth4work OAuth 2.1 authorization-code + PKCE account connection per workspace, encrypted token storage using Android Keystore, token refresh and local disconnect control.
+- One-job-at-a-time Youth4work application through the authenticated apply_job API, with explicit approval per job. HCO sets Submitted only if the provider confirms applied=true.
+- Sync of the signed-in user's Youth4work list_my_applications history into the HCO CRM, with provider confirmation notes.
+- Interview tracker: create/edit/delete, link interview to an application, date/time/duration, meeting mode/link, interviewer, preparation notes, outcome/feedback and lifecycle status.
+- Daily local notification checks for follow-ups, job deadlines and interviews in the next 24 hours.
+- Supabase email/password sign-up/sign-in, password reset request, sign-out and access-token refresh.
+- Workspace-specific AES-GCM encrypted Supabase refresh tokens protected by Android Keystore.
+- Optional Supabase sync for job/application and interview records, stable cross-device IDs, timestamp-based merge and soft-delete tombstones.
+- Supabase SQL migration with RLS restricting authenticated users to rows where auth.uid() equals user_id.
+- Network-aware periodic cloud sync for configured signed-in workspaces.
+- Original resume files and extracted resume text remain local; they are not included in cloud sync.
+- Earlier Phase 2 resume intelligence, stipend parsing, company caution signals, pasted-message classification, Career Studio analytics, Android Autofill and AI coaching remain in the source.
 
-LIMITED / PARTIAL
-- Job discovery: supported public company boards, configured RSS feeds, Android share import, manual entry and portal search handoff; not universal crawling.
-- Job matching: transparent heuristics and keyword coverage; not a verified eligibility decision or ATS score.
-- Company intelligence: source/domain indicators and caution signals; no independent external company-verification service.
-- Salary intelligence: only explicit INR amounts with recognized periods; no FX conversion or offer/payment ledger.
-- Email intelligence: text pasted or shared by the user; no inbox OAuth, Gmail/Outlook sync, or automatic mailbox reading.
-- Application assistant: prepares editable cover letters and answer packs, offers Android Autofill for compatible form fields, opens the official application page and tracks evidence after user confirmation.
-- Direct automatic submission: not implemented for LinkedIn, Internshala, Indeed, Naukri or other portals. Platform preferences do not connect accounts.
-- Workspace architecture: local profiles only; no server-side accounts or cloud synchronization.
-- AI: user-supplied endpoint and key; third-party requests may incur costs.
-- Notifications: scheduled local reminders; delivery is subject to Android notification permission and battery/background policy.
+LIMITED / EXTERNAL SETUP REQUIRED
+- "All jobs" cannot be guaranteed. HCO aggregates supported public feeds and saved sources; login-only portals, closed jobs, private APIs and unsupported employer boards are not covered.
+- Youth4work search covers public listings available through that Indian provider; it is not a full inventory of every Indian vacancy.
+- Jobicy, Remotive and Remote OK preserve source attribution and original listing links. Remotive listings are delayed and API use is rate-limited; feed refresh must follow provider terms.
+- Direct submission is currently implemented only for Youth4work. It requires provider OAuth consent and one explicit confirmation for each individual job. Its stated cap is 25 applications per rolling 24 hours.
+- No bulk applications, hidden browser automation, CAPTCHA bypass, login bypass or anti-bot evasion.
+- Other portals use official-page handoff and Android Autofill where supported; the user must submit and confirm evidence.
+- Youth4work OAuth registration/redirect URI, listing schema and apply responses still require real-device testing against the user's account.
+- Supabase requires the owner to apply supabase/migrations/20261129_hco_phase3_multiuser.sql and configure HCO_SUPABASE_URL plus HCO_SUPABASE_ANON_KEY. Only the public anon/publishable key belongs in the Android client. Never embed a service-role key.
+- Two-account RLS isolation and two-device sync have not yet been independently accepted.
+- Cloud sync includes CRM and interview records only; raw resumes and extracted resume text remain on-device.
+- Concurrent edits use timestamp-based reconciliation; multi-device conflict behavior needs real-world tests.
+- Interview reminder worker runs once a day and alerts for events in the next 24 hours; it is not a minute-accurate alarm.
+- Workspace export/deletion/recovery and full encrypted backup/restore are not implemented.
+- Email intelligence analyzes pasted/shared text only; no Gmail/Outlook inbox integration.
+- Company intelligence is heuristic, not independent employer verification.
+- Salary intelligence normalizes explicit INR amounts and pay periods only.
+- Resume ATS insight is keyword coverage, not a proprietary ATS score or layout guarantee.
+- User-configured AI endpoints may charge for requests.
+- CI artifact is debug-signed; production signing requires the owner's local release keystore.
 
 NOT YET IMPLEMENTED
-- Universal job-board scraping or universal browser automation.
-- CAPTCHA, anti-bot or login-protection bypass (not planned).
-- Direct authorized submission API integrations for specific employment portals.
-- Automatic proof-of-submission detection for external portals.
-- Native Gmail/Outlook account integration and synchronized email intelligence.
-- Full external legal-entity / recruiter verification.
-- Foreign-currency salary conversion and full offer/payment ledger.
-- Full ATS document-layout scoring and guaranteed ATS compatibility.
-- Server-side identity, cloud accounts, cross-device sync and cloud recovery.
-- Production release signing key and final public-store release package.
-- Admin companion application.
+- Universal crawling, every employer source or universal auto-apply.
+- Direct submission for LinkedIn, Indeed, Naukri, Internshala or arbitrary company portals.
+- Automated submission of forms on unsupported third-party portals.
+- CAPTCHA, login or anti-bot bypass (not planned).
+- Full Gmail/Outlook inbox synchronization or email-driven automated CRM updates.
+- Independent external legal-entity / recruiter verification.
+- Foreign-currency conversion and full offer/payment ledger.
+- Commercial ATS score or guaranteed ATS optimization.
+- Server-side resume storage, admin console, team-sharing or delegated access.
+- Encrypted workspace export, full cloud backup and account-deletion/recovery workflows.
+- Production signed store bundle and physical-device release acceptance.
 
 DO NOT CLAIM
-- Do not say HCO automatically applies to every portal.
-- Do not say a platform is connected because it is selected in preferences.
-- Do not mark an application submitted without a user-confirmed real submission and evidence.
-- Do not claim an employer is verified from heuristic text checks.
-- Do not call keyword coverage an ATS score.
-- Do not claim Phase 1, Phase 2, Phase 3 or Phase 4 release acceptance until their exit gates are passed.
-- Do not claim a release APK is ready until the latest CI artifact and physical-device checks are verified.
+- Do not claim HCO sees every job on the internet.
+- Do not claim HCO automatically applies across every job site.
+- Do not mark a provider application Submitted unless the provider confirms success.
+- Do not treat platform preferences as account connections.
+- Do not claim Supabase isolation is verified until two separate accounts have been tested against live RLS policies.
+- Do not claim cloud sync is verified until two Android devices have been tested.
+- Do not claim Youth4work OAuth/apply is live-tested until the owner connects a real test account and tries an approved suitable listing.
+- Do not claim Phase 3 exit acceptance until CI, backend setup, isolation and device verification pass.
+- Do not claim public-release-ready until Phase 4 QA and production signing pass.
