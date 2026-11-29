@@ -187,6 +187,7 @@ private fun HumzaCareerApp(
     var profileName by remember(activeWorkspaceId) {
         mutableStateOf(prefs.getString("profile_name", "") ?: "")
     }
+    var refreshTick by remember { mutableIntStateOf(0) }
     val resumeFilePath = prefs.getString("resume_attachment_path", "").orEmpty()
     val resumeAvailable = prefs.getBoolean("resume_ready", false) ||
         resumeFilePath.isNotBlank() ||
@@ -205,7 +206,6 @@ private fun HumzaCareerApp(
             "CERTIFICATIONS", value("certifications")
         ).filter { it.isNotBlank() }
     }
-    var refreshTick by remember { mutableIntStateOf(0) }
     var showWelcome by remember(activeWorkspaceId) {
         mutableStateOf(!prefs.getBoolean("intro_seen", false))
     }
