@@ -1696,7 +1696,7 @@ private fun SettingsScreen(
                 SettingsSection("APPLICATION ASSISTANT", "Guided automation and user-approved handoff", Icons.Filled.AutoAwesome) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Workflow preference", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Application preparation assistant", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             Text(if (autoApplyEnabled) "Enabled · preparation and official-page handoff" else "Paused", color = TextMuted, fontSize = 14.sp)
                         }
                         Switch(
@@ -1714,7 +1714,7 @@ private fun SettingsScreen(
                         lineHeight = 15.sp
                     )
                     Text(
-                        "Saved platform choices are preferences, not connected accounts. HCO prepares job-specific material, offers Android Autofill for supported form fields and opens the official application page. Direct submission is not enabled for these portals; the user must review and submit. HCO records a submission only after confirmation evidence is supplied.",
+                        "Saved platform choices are preferences, not connected accounts. For most portals, HCO prepares job-specific material, offers Android Autofill for supported fields and opens the official page for you to submit. Youth4work is a separate OAuth connection and supports one direct application only after your approval; HCO records it as Submitted only after provider confirmation.",
                         color = TextMuted,
                         fontSize = 13.sp,
                         lineHeight = 14.sp
@@ -1734,7 +1734,7 @@ private fun SettingsScreen(
                         )
                     }
                     Text(
-                        "Sources include Jobicy, Remotive, Remote OK, configured RSS feeds and saved Greenhouse / Lever / Ashby boards. Coverage depends on each source's public feed, terms and availability.",
+                        "Sources include Youth4work, Jobicy, Remotive, Remote OK, configured RSS feeds and saved Greenhouse / Lever / Ashby boards. Coverage depends on each source's public feed, terms and availability.",
                         color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp
                     )
                 }
