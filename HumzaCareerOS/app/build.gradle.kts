@@ -35,8 +35,8 @@ android {
         applicationId = "com.krypticslade.humzacareer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "4.0.0"
+        versionCode = 7
+        versionName = "4.0.1"
         buildConfigField("String", "HCO_SUPABASE_URL", hcoBuildConfigString(hcoSupabaseUrl))
         buildConfigField("String", "HCO_SUPABASE_PUBLISHABLE_KEY", hcoBuildConfigString(hcoSupabasePublishableKey))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

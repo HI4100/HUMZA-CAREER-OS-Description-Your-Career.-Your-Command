@@ -1,4 +1,4 @@
-# HUMZA CAREER OS — HCO 3.0 Security & Multi-user Edition
+# HUMZA CAREER OS — HCO 4.0.1 Release Candidate
 
 **Your Career. Your Command.**  
 **Made by Humza Warsi (Kryptic Slade) ✨✨**
@@ -7,7 +7,7 @@ A native Android career command center with resume-first onboarding, job discove
 
 ## Active release branch
 
-- Branch: release/3.0-security-multiuser
+- Branch: release/4.0.1-ui-notification-fixes
 - App version target: 3.0.0 (versionCode 5)
 - Package: com.krypticslade.humzacareer
 - Android: min API 26, compile / target SDK 35
@@ -78,3 +78,13 @@ A successful APK build is necessary but not sufficient. Phase acceptance require
 - Candidate app imports approved shared listings when signed in; local public feeds continue to work offline.
 - Platform capability boundaries: `docs/PLATFORM-CAPABILITY-MATRIX.md`.
 - Static admin hosting and initial owner allow-list provisioning are still deployment steps.
+
+
+## HCO 4.0.1 release-candidate repairs
+
+- Safe-area insets on welcome, onboarding and workspace unlock screens.
+- Onboarding pages begin at the top and keep first-step resume actions visible.
+- New unified HCO H-and-growth-arrow mark across launcher, splash, in-app logo and monochrome notifications.
+- Actionable notifications open Discover or Pipeline directly.
+- Background public-job import waits for completed onboarding and profile roles/skills; its initial run is delayed to avoid a noisy, unfiltered first-launch import.
+- See `HumzaCareerOS/FEATURE-STATUS-MASTER.txt` for capability limitations and release gates.

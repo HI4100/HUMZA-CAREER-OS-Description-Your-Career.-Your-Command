@@ -1,8 +1,8 @@
 # HUMZA CAREER OS — Project Status
 
 **Updated:** 29 November 2026  
-**Active branch:** release/3.0-security-multiuser  
-**Version target:** 3.0.0 / versionCode 5  
+**Active branch:** release/4.0.1-ui-notification-fixes  
+**Version target:** 4.0.1 / versionCode 7  
 **Package:** com.krypticslade.humzacareer
 
 ## Source work completed in this branch
@@ -54,3 +54,13 @@ The earlier 1.1.0 build (versionCode 2) passed its recorded baseline CI with eig
 - Candidate Android source now imports approved global catalogue records into local discovery when the user is signed in; local discovery remains available if cloud fetch fails.
 - Platform capability matrix committed. Youth4work is the only currently implemented candidate-side direct-submit API; other providers use official handoff until they authorize candidate APIs.
 - Remaining release gates: new Android CI, admin static hosting, initial owner allow-list row, source ingestion worker and device/account acceptance.
+
+
+## HCO 4.0.1 — user-recorded release-blocking fixes
+
+- Video review showed first-run onboarding content behind the status bar and the first-step actions out of view. Welcome, onboarding and unlock screens now apply Compose safe-drawing insets; the first-step actions are pinned outside the scroll region and each step starts at scroll offset zero.
+- Replaced the placeholder lettermark with a consistent HCO emerald growth-arrow mark and dedicated monochrome notification artwork; Android 12+ splash branding uses the same mark.
+- Notification taps now open the matching app destination. Notifications use stable IDs rather than generating a new notification on every refresh.
+- Root cause of the early 244-listing alert: periodic work was scheduled during Activity cold start, before onboarding/profile setup. Work is now scheduled only once a workspace is onboarded; global imports also check onboarding and profile roles/skills, and periodic discovery has an initial delay.
+- The count is imported listing entries across workspaces, not submitted job applications. URL duplicates are skipped within each workspace.
+- Release status: candidate only until the 4.0.1 CI run passes and physical-device acceptance confirms layout, icon, notification tap, profile-scoped discovery, auth isolation and Youth4work OAuth/apply. Production signing and admin hosting remain separate release gates.

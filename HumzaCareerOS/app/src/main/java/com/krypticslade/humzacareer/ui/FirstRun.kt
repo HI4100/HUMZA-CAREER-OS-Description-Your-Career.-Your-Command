@@ -1,4 +1,5 @@
 package com.krypticslade.humzacareer.ui
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
@@ -153,6 +154,7 @@ fun HcoOnboardingScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var page by remember { mutableIntStateOf(0) }
+    val onboardingScrollState = remember(page) { ScrollState(0) }
     var resumeMode by remember { mutableStateOf("choose") }
     var importing by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf("") }
@@ -239,7 +241,7 @@ fun HcoOnboardingScreen(
             trackColor = PanelSoft
         )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            Modifier.weight(1f).verticalScroll(onboardingScrollState),
             verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
             AnimatedContent(
