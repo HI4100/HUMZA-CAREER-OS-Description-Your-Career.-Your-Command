@@ -696,6 +696,7 @@ private fun DiscoverScreen(
     verifiedSkills: Set<String>,
     preferredLocation: String,
     preferredEmployment: String,
+    applyAssistantEnabled: Boolean,
     onAdd: (Opportunity) -> Unit,
     onUpdate: (Opportunity) -> Unit,
     onStatus: (Long, String) -> Unit,
@@ -826,7 +827,8 @@ private fun DiscoverScreen(
             resumeAvailable = resumeAvailable,
             resumeFilePath = resumeFilePath,
             resumeProfileLines = resumeProfileLines,
-            candidateName = candidateName
+            candidateName = candidateName,
+            applyAssistantEnabled = applyAssistantEnabled
         )
     }
 }
@@ -964,7 +966,8 @@ private fun OpportunityDetailDialog(
     resumeAvailable: Boolean,
     resumeFilePath: String,
     resumeProfileLines: List<String>,
-    candidateName: String
+    candidateName: String,
+    applyAssistantEnabled: Boolean
 ) {
     var statusExpanded by remember { mutableStateOf(false) }
     var showApplyAssistant by remember { mutableStateOf(false) }
@@ -1082,13 +1085,23 @@ private fun OpportunityDetailDialog(
                 }
                 Button(
                     onClick = { showApplyAssistant = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald),
+                    enabled = applyAssistantEnabled,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PanelSoft,
+                        contentColor = Emerald,
+                        disabledContainerColor = PanelSoft,
+                        disabledContentColor = TextMuted
+                    ),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text("Prepare / apply with HCO", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (applyAssistantEnabled) "Prepare / apply with HCO" else "Enable Apply Assistant in Settings",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -1143,6 +1156,7 @@ private fun PipelineScreen(
     resumeFilePath: String,
     resumeProfileLines: List<String>,
     candidateName: String,
+    applyAssistantEnabled: Boolean,
     onStatus: (Long, String) -> Unit,
     onUpdate: (Opportunity) -> Unit,
     onDelete: (Long) -> Unit,
