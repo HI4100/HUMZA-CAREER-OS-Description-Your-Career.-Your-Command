@@ -4,7 +4,7 @@ HUMZA CAREER OS — HCO 4.0 FEATURE STATUS
 RELEASE LANE
 - Branch: release/4.0.1-ui-notification-fixes
 - App version target: 4.0.1 (versionCode 7; CI validation pending)
-- Status: HCO 4.0.1 release candidate. UI safe-area, logo, notification routing and first-run discovery fixes are in source. Target and compile SDK are 36 for current Play submission policy. Current CI and physical-device acceptance remain.
+- Status: HCO 4.0.1 release candidate. UI safe-area, logo, notification routing and first-run discovery fixes are in source. Target and compile SDK are 36 for current Play submission policy. CI run #153 passed (35 tests, zero failures); physical-device acceptance remains.
 
 IMPLEMENTED IN SOURCE — VERIFY WITH CURRENT CI
 - Native Kotlin + Jetpack Compose Android application with six primary destinations.
@@ -85,6 +85,6 @@ HCO 4.0.1 RELEASE-CANDIDATE FIXES
 - Global public job discovery does not run before onboarding is complete and at least one role or skill is saved.
 - Scheduled background work begins only after profile setup and has an initial delay; background imports remain URL-deduplicated per workspace.
 - The global discovery notification clarifies that its count is listing entries across completed workspaces, not applications submitted.
-- Version target: 4.0.1 / versionCode 7. CI and device acceptance are required before release.
+- Version target: 4.0.1 / versionCode 7 / targetSdk 36. CI run #153 passed; physical-device acceptance and production signing are still required before release.
 
 - Android compileSdk/targetSdk: 36 (required for new Play submissions and updates from 31 August 2026).

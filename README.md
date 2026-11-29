@@ -8,14 +8,14 @@ A native Android career command center with resume-first onboarding, job discove
 ## Active release branch
 
 - Branch: release/4.0.1-ui-notification-fixes
-- App version target: 3.0.0 (versionCode 5)
+- App version target: 4.0.1 (versionCode 7)
 - Package: com.krypticslade.humzacareer
-- Android: min API 26, compile / target SDK 35
+- Android: min API 26, compile / target SDK 36
 - Source: HumzaCareerOS/
 
-Phase 3 CI run #131 passed (35 unit tests, Android Lint, APK verification and artifact upload). HCO-MAIN is provisioned with per-user RLS and no anonymous table access. Physical-device smoke testing and live account/provider acceptance remain before public release.
+Baseline Phase 3 CI run #131 passed. Latest HCO 4.0.1 run #153 also passed: 35 unit tests, zero failures, Android Lint, APK verification and artifact upload. HCO-MAIN is provisioned with per-user RLS and no anonymous table access. Physical-device smoke testing and live account/provider acceptance remain before public release.
 
-## What HCO 3.0 includes in source
+## What HCO 4.0.1 includes in source
 
 - White and emerald default design; Light, Dark and System appearance.
 - Animated welcome flow and full-screen dashboard/navigation.

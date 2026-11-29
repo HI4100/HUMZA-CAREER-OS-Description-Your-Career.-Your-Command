@@ -66,3 +66,5 @@ The earlier 1.1.0 build (versionCode 2) passed its recorded baseline CI with eig
 - Release status: candidate only until the 4.0.1 CI run passes and physical-device acceptance confirms layout, icon, notification tap, profile-scoped discovery, auth isolation and Youth4work OAuth/apply. Production signing and admin hosting remain separate release gates.
 
 - Google Play's new app and app-update submission policy now requires target API 36 or higher (effective 31 August 2026); HCO's release candidate is updated accordingly.
+
+- HCO 4.0.1 CI run #153 passed on 29 November 2026: 35 unit tests, zero failures/errors/skips, Android Lint, APK verification and artifact upload. It is still a debug-signed test APK pending physical-device acceptance and production signing.
