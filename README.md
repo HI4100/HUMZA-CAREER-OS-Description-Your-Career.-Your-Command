@@ -69,3 +69,12 @@ GitHub-hosted runners build the Android project; no local Android SDK or always-
 ## Release acceptance
 
 A successful APK build is necessary but not sufficient. Phase acceptance requires passing tests, Lint/security review, physical-device installation and smoke checks, accurate release documentation and verified production signing.
+
+
+## HCO 4.0 final phase
+
+- Separate admin console source: `admin/` (see `admin/README.md`).
+- Admin and shared job-quality schema is applied to HCO-MAIN; RLS and privileges prevent self-promotion and keep candidate data out of the admin plane.
+- Candidate app imports approved shared listings when signed in; local public feeds continue to work offline.
+- Platform capability boundaries: `docs/PLATFORM-CAPABILITY-MATRIX.md`.
+- Static admin hosting and initial owner allow-list provisioning are still deployment steps.
