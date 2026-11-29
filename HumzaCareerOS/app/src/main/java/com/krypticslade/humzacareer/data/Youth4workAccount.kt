@@ -106,14 +106,19 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
 
     private fun discoverOAuthMetadata(): JSONObject {
         val root = "https://mcp.youth4work.com"
-        val resourceCandidates = listOf(
+        val challengedResourceUrl = readResourceMetadataUrlFromChallenge(root)
+        val resourceCandidates = listOfNotNull(
+            challengedResourceUrl,
             "$root/.well-known/oauth-protected-resource/mcp",
             "$root/.well-known/oauth-protected-resource"
-        )
+        ).distinct()
         var resourceMetadata: JSONObject? = null
         var lastError: Exception? = null
         for (candidate in resourceCandidates) {
             try {
+                require(candidate.startsWith("https://") && candidate.contains("youth4work.com")) {
+                    "Youth4work returned an unexpected resource-metadata URL."
+                }
                 resourceMetadata = JSONObject(getJson(candidate))
                 break
             } catch (error: Exception) {
@@ -142,6 +147,26 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
             require(metadata.optString("token_endpoint").startsWith("https://")) {
                 "The OAuth token endpoint is missing or not secure."
             }
+        }
+    }
+
+    private fun readResourceMetadataUrlFromChallenge(root: String): String? {
+        val connection = (URL("$root/mcp").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 8_000
+            readTimeout = 8_000
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            runCatching { connection.responseCode }
+            val challenge = connection.getHeaderField("WWW-Authenticate").orEmpty()
+            val match = Regex("""resource_metadata\s*=\s*"?([^",\s]+)""", RegexOption.IGNORE_CASE)
+                .find(challenge)
+            match?.groupValues?.getOrNull(1)?.takeIf {
+                it.startsWith("https://") && it.contains("youth4work.com")
+            }
+        } finally {
+            connection.disconnect()
         }
     }
 
