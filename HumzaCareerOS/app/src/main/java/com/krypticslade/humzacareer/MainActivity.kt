@@ -1132,7 +1132,9 @@ private fun ResumeStudio(
     var targetRole by remember { mutableStateOf("") }
     var jobDescription by remember { mutableStateOf("") }
     var coverLetter by remember { mutableStateOf("") }
+    var tailoredResume by remember(prefix) { mutableStateOf(prefs.getString(prefix + "tailored_resume_draft", "") ?: "") }
     var aiLoading by remember { mutableStateOf(false) }
+    var tailoringResume by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     val context = LocalContext.current
     val exporter = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -1158,6 +1160,27 @@ private fun ResumeStudio(
                 statusMessage = "Resume PDF exported. Review it before applying."
                 onResumeReady()
             }.onFailure { statusMessage = "PDF export failed: ${it.message}" }
+        }
+    }
+
+    val tailoredExporter = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val lines = tailoredResume.lines().filter { it.isNotBlank() }
+                require(lines.isNotEmpty()) { "Generate and review the tailored resume first." }
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    PdfExporter.write(
+                        output,
+                        name,
+                        profile + " · tailored for " + targetRole + " at " + targetCompany,
+                        lines
+                    )
+                } ?: error("Unable to open the selected file.")
+                statusMessage = "Tailored resume PDF exported. Review it before applying."
+                onResumeReady()
+            }.onFailure { statusMessage = "Tailored resume export failed: ${it.message}" }
         }
     }
 
@@ -1230,11 +1253,81 @@ private fun ResumeStudio(
             item {
                 Button(
                     onClick = {
+                        tailoringResume = true
+                        statusMessage = "Preparing a truthful resume tailored to this role…"
+                        val candidateFacts = "Name: $name\nEmail: $email\nPhone: $phone\nLocation: $location\nEducation: $education\nSummary: $summary\nSkills: $skills\nProjects: $projects\nCertifications: $certifications\nExisting resume text: $resumeSourceText"
+                        val prompt = "Create a truthful, ATS-readable resume draft for the candidate applying for " + targetRole + " at " + targetCompany +
+                            ". Candidate-provided facts:\n" + candidateFacts +
+                            "\nJob description:\n" + jobDescription +
+                            "\nReturn only a clean resume in plain text, using these exact section headings on separate lines when content exists: CONTACT, PROFESSIONAL SUMMARY, EDUCATION, SKILLS, PROJECTS, CERTIFICATIONS. Reorder and clarify only real candidate facts that are present. Emphasize relevant evidence from the job description without adding unsupported skills, certifications, employers, achievements, metrics, dates or responsibilities. Do not infer seniority or eligibility. Keep contact information exactly as supplied. Omit a section if no supported information exists. Use concise bullet-style lines, no markdown tables, and no fabricated placeholders."
+                        onAi(prompt) { result ->
+                            tailoringResume = false
+                            if (result.startsWith("AI ERROR:")) {
+                                statusMessage = "Tailored resume unavailable. Check the AI connection in Settings."
+                            } else {
+                                tailoredResume = result
+                                onSave(prefix + "tailored_resume_draft", result)
+                                statusMessage = "Tailored resume draft ready. Review every detail before exporting."
+                            }
+                        }
+                    },
+                    enabled = !tailoringResume && targetCompany.isNotBlank() && targetRole.isNotBlank() &&
+                        jobDescription.isNotBlank() && (name.isNotBlank() || resumeSourceText.isNotBlank()),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (tailoringResume) CircularProgressIndicator(Modifier.size(18.dp), color = Emerald, strokeWidth = 2.dp)
+                    else Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (tailoringResume) "Tailoring resume…" else "Generate tailored resume", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (tailoredResume.isNotBlank()) {
+                item {
+                    Text("TAILORED RESUME PREVIEW", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 14.sp, letterSpacing = 1.sp)
+                    DarkField(
+                        tailoredResume,
+                        { tailoredResume = it; onSave(prefix + "tailored_resume_draft", it) },
+                        "Review and edit the tailored resume",
+                        minLines = 7
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val clip = android.content.ClipData.newPlainText("HCO tailored resume", tailoredResume)
+                                (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip)
+                                statusMessage = "Tailored resume copied."
+                            },
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, Line),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("Copy draft", color = TextPrimary, fontSize = 14.sp) }
+                        Button(
+                            onClick = {
+                                val safeCompany = targetCompany.replace(Regex("[^A-Za-z0-9_-]"), "-").take(24)
+                                val safeRole = targetRole.replace(Regex("[^A-Za-z0-9_-]"), "-").take(24)
+                                tailoredExporter.launch("HCO-Tailored-$safeRole-$safeCompany.pdf")
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("Export tailored PDF", fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    Text("Review names, dates, skills and every claim. AI-generated material is a draft, not verified candidate history.", color = TextMuted, fontSize = 13.sp, lineHeight = 17.sp)
+                }
+            }
+            item {
+                Button(
+                    onClick = {
                         aiLoading = true; coverLetter = "Generating…"
-                        onAi("Write a truthful, concise internship cover letter for $targetRole at $targetCompany. Candidate profile: name=$name; education=$education; summary=$summary; skills=$skills; projects=$projects. Job description: $jobDescription. Do not invent experience, achievements, metrics, or skills. If profile details are missing, avoid claiming them. Produce a polished letter with a professional greeting and sign-off.") { coverLetter = it; aiLoading = false }
-                    }, enabled = targetCompany.isNotBlank() && targetRole.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+                        onAi("Write a truthful, concise internship cover letter for $targetRole at $targetCompany. Candidate profile: name=$name; education=$education; summary=$summary; skills=$skills; projects=$projects. Job description: $jobDescription. Do not invent experience, achievements, metrics, or skills. If profile details are missing, avoid claiming them. Produce a polished letter with a professional greeting and sign-off.") { result ->
+                            aiLoading = false
+                            coverLetter = result
+                        }
+                    }, enabled = targetCompany.isNotBlank() && targetRole.isNotBlank() && !aiLoading, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(12.dp)
-                ) { Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text(if (aiLoading) "Generating…" else "Generate with configured AI", fontSize = 13.sp) }
+                ) { Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text(if (aiLoading) "Generating…" else "Generate tailored cover letter", fontSize = 15.sp) }
             }
             if (coverLetter.isNotBlank()) item {
                 Surface(color = Panel, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Line)) {
