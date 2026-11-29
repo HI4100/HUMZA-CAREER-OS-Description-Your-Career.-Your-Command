@@ -32,6 +32,43 @@ object OpportunityIntelligence {
     }
 
     /**
+     * Candidate-specific heuristic estimate. It uses only preferences and
+     * skills the user has chosen to save. It is not a verified fit score.
+     */
+    fun estimateMatch(
+        role: String,
+        description: String,
+        location: String,
+        targetRoles: Set<String>,
+        verifiedSkills: Set<String>,
+        preferredLocation: String
+    ): Int {
+        val listing = "$role $description".lowercase(Locale.ROOT)
+        val normalizedRoles = targetRoles.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() }
+        val roleHits = normalizedRoles.count { preference ->
+            preference.length >= 3 && (
+                listing.contains(preference) ||
+                    preference.split(Regex("\\s+")).filter { it.length > 2 }.any(listing::contains)
+                )
+        }.coerceAtMost(4)
+        val skillHits = verifiedSkills.count { skill ->
+            skill.trim().length >= 2 && listing.contains(skill.trim(), ignoreCase = true)
+        }.coerceAtMost(5)
+        val preferred = preferredLocation.trim()
+        val locationPoints = when {
+            preferred.isBlank() -> 10
+            location.contains(preferred, ignoreCase = true) -> 20
+            location.contains("remote", ignoreCase = true) &&
+                (preferred.contains("India", ignoreCase = true) || preferred.contains("Remote", ignoreCase = true)) -> 18
+            else -> 5
+        }
+        val typePoints = if (
+            normalizedRoles.any { it.contains("intern") } && listing.contains("intern")
+        ) 12 else if (listing.contains("intern")) 6 else 4
+        return (8 + roleHits * 10 + skillHits * 5 + locationPoints + typePoints).coerceIn(10, 95)
+    }
+
+    /**
      * Returns a label and explanation. A clean result is explicitly NOT a
      * verification result; the user must independently research the employer.
      */
