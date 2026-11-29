@@ -93,7 +93,7 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
     fun update(opportunity: Opportunity): Int {
         val current = getById(opportunity.id) ?: return 0
         if (!ApplicationWorkflow.canMove(current.status, opportunity.status)) return 0
-        if (opportunity.status == "Submitted" && opportunity.confirmation.trim().length < 3) return 0
+        if (opportunity.status == "Submitted" && current.status != "Submitted" && opportunity.confirmation.trim().length < 3) return 0
         val values = opportunity.toValues(System.currentTimeMillis()).apply { remove("createdAt") }
         val changed = writableDatabase.update("opportunities", values, "id = ?", arrayOf(opportunity.id.toString()))
         if (changed > 0 && current.status != opportunity.status) {
