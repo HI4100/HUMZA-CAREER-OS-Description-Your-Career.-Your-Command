@@ -16,7 +16,7 @@ Changes to the source archive fragments or the workflow also trigger a build aut
 
 ## Source archive
 
-The original Android source ZIP is transferred as ten ordered Base64 fragments named `SOURCE_PART_01.txt` through `SOURCE_PART_10.txt`. They are transport files: do not edit them individually. The workflow concatenates them, verifies the SHA-256 and ZIP integrity, and then unpacks the project. The CI working copy receives two documented compatibility patches (see `CI_PATCHES.md`): the missing Compose vertical-scroll import and an API-27-qualified navigation-bar style resource. The Actions artifact includes both the original archive and a patched full-source ZIP corresponding to the built APK.
+The editable, patched Android project is now browsable under [`HumzaCareerOS/`](HumzaCareerOS/). Make future app changes in that folder. The original source ZIP remains preserved as ten ordered Base64 transport fragments named `SOURCE_PART_01.txt` through `SOURCE_PART_10.txt`; do not edit those fragments individually. The workflow reassembles and verifies the original archive, applies the two documented compatibility patches (see `CI_PATCHES.md`), publishes the patched source tree on `main`, and builds from it on subsequent runs.
 
 - Archive: `HUMZA-CAREER-OS-ANDROID-SOURCE.zip`
 - Archive size: 52,716 bytes
@@ -49,7 +49,7 @@ See [`docs/MASTER-ROADMAP.md`](docs/MASTER-ROADMAP.md) for the phased plan, feat
 
 ## Build and signing status
 
-The first CI run is the verification gate. An APK is considered built only after GitHub Actions completes successfully and the APK is present and signature-verified in the run artifact. The initial CI output is a **debug-signed APK**, not a production release.
+The Android build has passed in GitHub Actions: unit-test task, Android Lint, APK assembly, APK signature verification and artifact upload completed successfully. The current deliverable is a **debug-signed APK**, not a production release. Open [GitHub Actions](https://github.com/HI4100/HUMZA-CAREER-OS-Description-Your-Career.-Your-Command/actions) for the latest run and its artifacts.
 
 A stable release keystore has not been configured. Do not share signing passwords or keystore files in chat or commit them to this repository. A future release workflow must use GitHub encrypted secrets and a user-controlled backup of the keystore.
 
@@ -57,4 +57,4 @@ GitHub Actions usage is subject to the account's plan and usage limits. No paid 
 
 ## Project layout
 
-The Android application source is contained in the verified source archive. The workflow rebuilds it on an ephemeral GitHub-hosted runner and retains the APK, source archive and build report as a short-lived Actions artifact.
+The Android source is directly editable in `HumzaCareerOS/`; the original archive fragments remain as an integrity-verified recovery/bootstrap copy. The workflow builds on an ephemeral GitHub-hosted runner and retains the APK, clean patched source ZIP, original source ZIP and build report as a seven-day Actions artifact. See [`docs/INSTALL-AND-SMOKE-TEST.md`](docs/INSTALL-AND-SMOKE-TEST.md) before installing.
