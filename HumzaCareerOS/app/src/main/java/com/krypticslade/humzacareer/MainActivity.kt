@@ -69,6 +69,7 @@ import com.krypticslade.humzacareer.automation.FeedSync
 import com.krypticslade.humzacareer.automation.WorkScheduler
 import com.krypticslade.humzacareer.data.ApplicationStatus
 import com.krypticslade.humzacareer.data.CareerDatabase
+import com.krypticslade.humzacareer.data.ApplicationWorkflow
 import com.krypticslade.humzacareer.data.CareerStats
 import com.krypticslade.humzacareer.data.Opportunity
 import com.krypticslade.humzacareer.data.OpportunityIntelligence
@@ -295,7 +296,7 @@ private fun HumzaCareerApp(
                     onAi = runAi,
                     onManualSync = {
                         scope.launch {
-                            val count = withContext(Dispatchers.IO) { FeedSync.sync(context) }
+                            val count = withContext(Dispatchers.IO) { FeedSync.sync(context, activeWorkspaceId) }
                             refreshTick++
                             if (count > 0) android.widget.Toast.makeText(context, "$count new feed item(s) imported", android.widget.Toast.LENGTH_LONG).show()
                             else android.widget.Toast.makeText(context, "No new RSS items found. Check your feed URLs.", android.widget.Toast.LENGTH_LONG).show()
@@ -851,7 +852,7 @@ private fun OpportunityDetailDialog(
                     }
                     DropdownMenu(expanded = statusExpanded, onDismissRequest = { statusExpanded = false }, modifier = Modifier.heightIn(max = 350.dp).background(Panel)) {
                         ApplicationStatus.all.forEach { state ->
-                            DropdownMenuItem(text = { Text(state, color = TextPrimary, fontSize = 12.sp) }, onClick = { if (state == "Submitted") { submitAcknowledged = false; confirmSubmit = true } else onStatus(opportunity.id, state); statusExpanded = false })
+                            DropdownMenuItem(text = { Text(state, color = TextPrimary, fontSize = 12.sp) }, enabled = ApplicationWorkflow.canMove(opportunity.status, state), onClick = { if (state == "Submitted") { submitAcknowledged = false; confirmSubmit = true } else onStatus(opportunity.id, state); statusExpanded = false })
                         }
                     }
                 }
@@ -895,11 +896,11 @@ private fun OpportunityDetailDialog(
                     Text("Only confirm this after you have completed the external application and seen a submission confirmation. The app cannot verify a portal submission automatically.", color = TextMuted, fontSize = 12.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = submitAcknowledged, onCheckedChange = { submitAcknowledged = it }, colors = CheckboxDefaults.colors(checkedColor = Emerald, uncheckedColor = TextMuted))
-                        Text("I personally verified the submission confirmation.", color = TextPrimary, fontSize = 11.sp)
+                        Text("I personally verified the submission confirmation. Add its reference or a short evidence note above.", color = TextPrimary, fontSize = 11.sp)
                     }
                 }
             },
-            confirmButton = { Button(onClick = { onUpdate(opportunity.copy(status = "Submitted", nextFollowUp = followUp.trim(), notes = notes.trim(), confirmation = confirmation.trim())); confirmSubmit = false; onDismiss() }, enabled = submitAcknowledged, colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent, disabledContainerColor = PanelSoft, disabledContentColor = TextMuted)) { Text("Yes, submitted") } },
+            confirmButton = { Button(onClick = { onUpdate(opportunity.copy(status = "Submitted", nextFollowUp = followUp.trim(), notes = notes.trim(), confirmation = confirmation.trim())); confirmSubmit = false; onDismiss() }, enabled = ApplicationWorkflow.canConfirmSubmission(opportunity.status, submitAcknowledged, confirmation), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent, disabledContainerColor = PanelSoft, disabledContentColor = TextMuted)) { Text("Yes, submitted") } },
             dismissButton = { TextButton(onClick = { confirmSubmit = false }) { Text("Not yet", color = TextMuted) } }
         )
     }
@@ -1313,6 +1314,9 @@ private fun SettingsScreen(
     var name by remember { mutableStateOf(prefs.getString("profile_name", "Humza") ?: "Humza") }
     var education by remember { mutableStateOf(prefs.getString("profile_education", "Diploma in Information Technology — Government Polytechnic Mumbai") ?: "") }
     var graduation by remember { mutableStateOf(prefs.getString("profile_graduation", "2027") ?: "2027") }
+    var age by remember { mutableStateOf(prefs.getString("profile_age", "") ?: "") }
+    var experience by remember { mutableStateOf(prefs.getString("profile_experience", "") ?: "") }
+    var coreSkills by remember { mutableStateOf(prefs.getString("profile_skills", "") ?: "") }
     var location by remember { mutableStateOf(prefs.getString("profile_location", "Mumbai, Maharashtra, India / Remote India") ?: "") }
     var roles by remember { mutableStateOf(prefs.getString("profile_roles", "Data Analyst, BI, Power BI, QA, Software Testing, Data Quality, AI Operations, Business Analyst") ?: "") }
     var stipend by remember { mutableStateOf(prefs.getString("profile_stipend", "₹20,000+ preferred; ₹15,000+ remote fallback") ?: "") }
@@ -1381,8 +1385,13 @@ private fun SettingsScreen(
                                 Text(if (workspace.pinProtected) "PIN protected" else "Device protected", color = TextMuted, fontSize = 9.sp)
                             }
                             TextButton(onClick = {
-                                switchTargetId = workspace.id
-                                switchPin = ""
+                                if (!workspace.pinProtected) {
+                                    workspaceManager.setActive(workspace.id)
+                                    onWorkspaceSwitch(workspace.id)
+                                } else {
+                                    switchTargetId = workspace.id
+                                    switchPin = ""
+                                }
                             }) { Text("Switch", color = Emerald, fontSize = 10.sp) }
                         }
                     }
@@ -1425,15 +1434,19 @@ private fun SettingsScreen(
             item {
                 SettingsSection("CAREER PROFILE", "Used for matching and resume defaults", Icons.Filled.Person) {
                     DarkField(name, { name = it }, "Display name")
+                    DarkField(age, { age = it }, "Age", keyboard = KeyboardType.Number)
                     DarkField(education, { education = it }, "Education")
                     DarkField(graduation, { graduation = it }, "Expected graduation")
+                    DarkField(experience, { experience = it }, "Experience / practical work", minLines = 2)
+                    DarkField(coreSkills, { coreSkills = it }, "Skills you can demonstrate", minLines = 2)
                     DarkField(location, { location = it }, "Preferred location")
                     DarkField(roles, { roles = it }, "Target roles", minLines = 2)
                     DarkField(stipend, { stipend = it }, "Stipend preference")
                     DarkField(targetDuration, { targetDuration = it }, "Preferred duration")
                     Button(onClick = {
                         prefs.edit().putString("profile_name", name).putString("profile_education", education)
-                            .putString("profile_graduation", graduation).putString("profile_location", location)
+                            .putString("profile_graduation", graduation).putString("profile_age", age).putString("profile_location", location)
+                            .putString("profile_experience", experience).putString("profile_skills", coreSkills)
                             .putString("profile_roles", roles).putString("profile_stipend", stipend)
                             .putString("profile_duration", targetDuration).apply()
                         onProfileSaved(name)
