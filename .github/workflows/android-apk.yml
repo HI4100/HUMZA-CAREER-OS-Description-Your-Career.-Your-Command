@@ -11,6 +11,9 @@ on:
       - "SOURCE_ARCHIVE_SHA256.txt"
       - ".github/workflows/android-apk.yml"
       - "HumzaCareerOS/**"
+      - "admin/**"
+      - "supabase/**"
+      - "docs/**"
 
 permissions:
   contents: write
