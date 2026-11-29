@@ -1,48 +1,68 @@
-HUMZA CAREER OS — HONEST FEATURE STATUS (CURRENT SOURCE BASELINE)
-==================================================================
+HUMZA CAREER OS — HCO 2.0 FEATURE STATUS
+========================================
 
-COMPLETE IN CURRENT BASELINE
-- Native Kotlin + Jetpack Compose Android app shell.
-- Dark black/emerald visual theme.
-- Dashboard and local opportunity/application statistics.
-- Local SQLite opportunity tracker.
-- Manual opportunity entry and editing.
-- Android text-sharing intent for job links/descriptions.
-- Portal launchers for selected job platforms.
-- Rule-based relevance scoring, extracted into a testable domain component.
-- Conservative payment-language risk flags, explicitly not employer verification.
-- Two resume content profiles and local PDF export.
-- Optional OpenAI-compatible AI endpoint configured by user.
-- Encrypted local AI key storage through Android Keystore.
-- Interview question bank and skills checklist.
-- Optional public RSS/Atom feed import.
-- WorkManager scheduled tasks and local follow-up notifications.
-- CSV export.
-- Phone-only GitHub Actions build workflow with source integrity verification, JUnit, lint, APK signature verification and artifact packaging.
-- Unit tests for match-score range/order, payment-language warnings, status classification and conservative model defaults.
+RELEASE LANE
+- Branch: release/2.0-launch-edition
+- App version target: 2.0.0 (versionCode 4)
+- Status: implementation branch; CI and physical-device release checks remain required.
 
-PARTIAL / LIMITED
-- Job discovery: manual, portal handoff and permitted public feeds; not universal crawling.
-- AI resume and job analysis: requires a user-owned compatible endpoint and may incur third-party charges.
-- Company risk: rule-based wording flags, not authoritative company verification.
-- Application tracking: user-managed statuses; not universal portal status synchronization.
-- Interview management: preparation content exists; full calendar and email integrations are not implemented.
-- Themes: current baseline primarily uses the default black/emerald theme; selectable theme studio is not implemented.
+IMPLEMENTED IN SOURCE — SUBJECT TO CURRENT BRANCH TESTING
+- Kotlin + Jetpack Compose Android application.
+- White / emerald default appearance; Light, Dark and System modes.
+- Animated welcome flow, dashboard, navigation and local profile settings.
+- Resume-first onboarding with local PDF, DOCX and TXT extraction.
+- Guided resume creation when a resume is not available.
+- Two editable resume profiles with local PDF export.
+- Local SQLite opportunity and application tracker.
+- Manual entry, Android share import and deduplication by application URL.
+- Public career-board readers for Greenhouse, Lever and Ashby.
+- User-configured public RSS/Atom feed import and scheduled sync.
+- Profile-aware match estimates and conservative payment-language warnings.
+- Resume-to-job keyword coverage analysis; not a commercial ATS score.
+- INR compensation normalization when currency and pay period are explicit.
+- Company/listing source signals and verification warnings; not legal or employer verification.
+- AI-assisted tailored cover letters and common application answer packs, using a user-configured endpoint.
+- Application status pipeline, notes, follow-ups and evidence-gated submission confirmation.
+- Local email-message classification with an approval step before changing a CRM stage.
+- Offline interview preparation, skills checklist and optional AI coaching.
+- Career analytics based on recorded CRM data.
+- Daily follow-up and near-term deadline notifications.
+- Android Autofill assistant for supported standard name, email and phone fields.
+- Activity log and CSV export.
+- Workspace-specific database, preferences and encrypted AI-key namespace.
+- Optional workspace PIN protection.
+- GitHub Actions Android build workflow.
+
+LIMITED / PARTIAL
+- Job discovery: supported public company boards, configured RSS feeds, Android share import, manual entry and portal search handoff; not universal crawling.
+- Job matching: transparent heuristics and keyword coverage; not a verified eligibility decision or ATS score.
+- Company intelligence: source/domain indicators and caution signals; no independent external company-verification service.
+- Salary intelligence: only explicit INR amounts with recognized periods; no FX conversion or offer/payment ledger.
+- Email intelligence: text pasted or shared by the user; no inbox OAuth, Gmail/Outlook sync, or automatic mailbox reading.
+- Application assistant: prepares editable cover letters and answer packs, offers Android Autofill for compatible form fields, opens the official application page and tracks evidence after user confirmation.
+- Direct automatic submission: not implemented for LinkedIn, Internshala, Indeed, Naukri or other portals. Platform preferences do not connect accounts.
+- Workspace architecture: local profiles only; no server-side accounts or cloud synchronization.
+- AI: user-supplied endpoint and key; third-party requests may incur costs.
+- Notifications: scheduled local reminders; delivery is subject to Android notification permission and battery/background policy.
 
 NOT YET IMPLEMENTED
-- Five isolated user profiles.
-- Cloud account sign-in and cross-device sync.
-- Full ATS score/format analysis for PDF and DOCX layouts.
-- Universal platform adapters.
-- Direct authorized submission APIs for every portal.
-- Universal application form autofill.
-- Email intelligence integration.
-- Full stipend payment ledger and offer comparison engine.
-- Full company verification evidence integrations.
-- Complete integration marketplace.
-- Persistent release signing setup.
+- Universal job-board scraping or universal browser automation.
+- CAPTCHA, anti-bot or login-protection bypass (not planned).
+- Direct authorized submission API integrations for specific employment portals.
+- Automatic proof-of-submission detection for external portals.
+- Native Gmail/Outlook account integration and synchronized email intelligence.
+- Full external legal-entity / recruiter verification.
+- Foreign-currency salary conversion and full offer/payment ledger.
+- Full ATS document-layout scoring and guaranteed ATS compatibility.
+- Server-side identity, cloud accounts, cross-device sync and cloud recovery.
+- Production release signing key and final public-store release package.
+- Admin companion application.
 
 DO NOT CLAIM
-- Do not claim the current build auto-applies on LinkedIn, Internshala, Naukri or every website.
-- Do not claim the current project is a complete production-ready multi-user product.
-- Do not claim a compiled APK exists until a successful build artifact has been generated and verified.
+- Do not say HCO automatically applies to every portal.
+- Do not say a platform is connected because it is selected in preferences.
+- Do not mark an application submitted without a user-confirmed real submission and evidence.
+- Do not claim an employer is verified from heuristic text checks.
+- Do not call keyword coverage an ATS score.
+- Do not claim Phase 1, Phase 2, Phase 3 or Phase 4 release acceptance until their exit gates are passed.
+- Do not claim a release APK is ready until the latest CI artifact and physical-device checks are verified.
