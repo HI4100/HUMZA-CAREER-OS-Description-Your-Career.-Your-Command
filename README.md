@@ -49,7 +49,7 @@ See [`docs/MASTER-ROADMAP.md`](docs/MASTER-ROADMAP.md) for the phased plan, feat
 
 ## Build and signing status
 
-The Android build has passed in GitHub Actions: unit-test task, Android Lint, APK assembly, APK signature verification and artifact upload completed successfully. The current deliverable is a **debug-signed APK**, not a production release. Open [GitHub Actions](https://github.com/HI4100/HUMZA-CAREER-OS-Description-Your-Career.-Your-Command/actions) for the latest run and its artifacts.
+**Latest verified build:** GitHub Actions run #10, source commit `62b1ca60b0cfed9f61218743621af00600628c4a`. Eight JUnit tests passed (0 failures, 0 errors); Android Lint passed with 21 warnings and 0 errors; the debug APK was assembled, signature-verified and uploaded with the source archives and build report. Open [successful run #10](https://github.com/HI4100/HUMZA-CAREER-OS-Description-Your-Career.-Your-Command/actions/runs/46230943534). Its artifact is retained for seven days from 29 November 2026. The APK is **debug-signed**, not a production release.
 
 A stable release keystore has not been configured. Do not share signing passwords or keystore files in chat or commit them to this repository. A future release workflow must use GitHub encrypted secrets and a user-controlled backup of the keystore.
 
