@@ -4,8 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -19,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,7 +46,20 @@ fun Youth4workAccountCard(
     }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var selectedResume by remember { mutableStateOf<Uri?>(null) }
+    var selectedResumeName by remember { mutableStateOf("") }
+    var confirmResumeUpload by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val resumePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            selectedResume = uri
+            selectedResumeName = readDisplayName(context, uri)
+            confirmResumeUpload = true
+        }
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -69,6 +89,26 @@ fun Youth4workAccountCard(
                 )
                 Text(
                     "HCO uses the provider's OAuth permission. Your password is entered only on Youth4work's sign-in page. Each application is a separate action; this does not enable bulk applications.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
+                OutlinedButton(
+                    onClick = {
+                        message = ""
+                        resumePicker.launch(
+                            arrayOf(
+                                "application/pdf",
+                                "application/msword",
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                "text/plain"
+                            )
+                        )
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Choose resume to upload to Youth4work") }
+                Text(
+                    "Your selected file is uploaded to your Youth4work job-seeker profile only after you confirm below. The provider allows PDF, DOC, DOCX or TXT files under 5 MB.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
@@ -133,4 +173,68 @@ fun Youth4workAccountCard(
             }
         }
     }
+
+    if (confirmResumeUpload && selectedResume != null) {
+        AlertDialog(
+            onDismissRequest = {
+                confirmResumeUpload = false
+                selectedResume = null
+            },
+            title = { Text("Upload resume to Youth4work?") },
+            text = {
+                Text(
+                    "HCO will send the selected file (" + selectedResumeName +
+                        ") to your connected Youth4work profile. The file must be under 5 MB. The resume may be visible to employers according to your Youth4work profile and application settings."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val uri = selectedResume
+                        val fileName = selectedResumeName
+                        confirmResumeUpload = false
+                        if (uri != null) {
+                            busy = true
+                            message = "Uploading your selected resume…"
+                            scope.launch {
+                                val result = runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        val bytes = context.contentResolver.openInputStream(uri)
+                                            ?.use { it.readBytes() }
+                                            ?: error("The selected file could not be read.")
+                                        repository.uploadResume(fileName, bytes)
+                                    }
+                                }
+                                message = result.getOrElse { it.message ?: "Resume upload failed." }
+                                busy = false
+                                selectedResume = null
+                            }
+                        }
+                    },
+                    enabled = !busy
+                ) { Text("Upload resume") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmResumeUpload = false
+                    selectedResume = null
+                }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+private fun readDisplayName(context: Context, uri: Uri): String {
+    val name = runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()
+    return name?.takeIf { it.isNotBlank() } ?: "resume.pdf"
 }
