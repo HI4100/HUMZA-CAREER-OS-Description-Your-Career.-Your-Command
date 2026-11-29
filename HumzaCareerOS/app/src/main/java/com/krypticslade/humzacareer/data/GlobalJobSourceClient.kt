@@ -104,7 +104,7 @@ object GlobalJobSourceClient {
         val roles = prefs.getString("profile_roles", "").orEmpty()
             .split(',', ';').map { it.trim() }.filter { it.isNotBlank() }
         val skills = prefs.getString("profile_skills", "").orEmpty()
-            .split(',', ';', '\\n').map { it.trim() }.filter { it.isNotBlank() }
+            .split(',', ';', '\n').map { it.trim() }.filter { it.isNotBlank() }
         val location = prefs.getString("profile_location", "").orEmpty()
         val database = CareerDatabase(context, workspaceId)
         boards.forEach { board ->
