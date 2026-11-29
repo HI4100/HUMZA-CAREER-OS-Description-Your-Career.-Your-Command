@@ -48,7 +48,7 @@ object ResumeDocumentImporter {
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx"
             else -> "txt"
         }
-        val destination = File(directory, "resume_\${UUID.randomUUID()}.$safeExtension")
+        val destination = File(directory, "resume_${UUID.randomUUID()}.$safeExtension")
         try {
             val input = resolver.openInputStream(uri) ?: error("Could not open the selected document.")
             var copied = 0L

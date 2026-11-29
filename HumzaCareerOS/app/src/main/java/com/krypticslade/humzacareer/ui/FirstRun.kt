@@ -193,7 +193,7 @@ fun HcoOnboardingScreen(
                     skills = profile.skills
                     projects = profile.projects
                     certifications = profile.certifications
-                    importNotice = "Scanned locally · \${imported.extractedCharacters} characters extracted. Review every field before saving."
+                    importNotice = "Scanned locally · ${imported.extractedCharacters} characters extracted. Review every field before saving."
                     page = 1
                 }.onFailure {
                     importError = it.message ?: "Could not scan this resume."
@@ -210,7 +210,7 @@ fun HcoOnboardingScreen(
     ) {
         Text("BUILD YOUR CAREER PROFILE", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.2.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Step \${page + 1} of 4", color = TextMuted, fontSize = 13.sp)
+            Text("Step ${page + 1} of 4", color = TextMuted, fontSize = 13.sp)
             Text(listOf("Start with resume", "Review your details", "Choose your direction", "Ready to launch")[page],
                 color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -322,9 +322,9 @@ fun HcoOnboardingScreen(
                         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Text(name.ifBlank { "Your profile" }, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             if (email.isNotBlank()) Text(email, color = TextMuted, fontSize = 14.sp)
-                            Text("Roles: \${if (roles.isEmpty()) "Choose later" else roles.joinToString(", ")}", color = TextPrimary, fontSize = 14.sp)
+                            Text("Roles: ${if (roles.isEmpty()) "Choose later" else roles.joinToString(", ")}", color = TextPrimary, fontSize = 14.sp)
                             Text("Work style: $workMode", color = TextPrimary, fontSize = 14.sp)
-                            Text("Resume: \${if (fileName.isNotBlank()) fileName else if (resumeMode == "create") "New resume profile" else "Not attached"}",
+                            Text("Resume: ${if (fileName.isNotBlank()) fileName else if (resumeMode == "create") "New resume profile" else "Not attached"}",
                                 color = TextMuted, fontSize = 13.sp)
                         }
                     }

@@ -46,12 +46,12 @@ object PublicCareerBoardClient {
 
     fun fetch(board: CompanyCareerBoard, targetRoles: List<String>, skills: List<String>, preferredLocation: String): List<Opportunity> {
         val endpoint = when (board.provider) {
-            "Greenhouse" -> "https://boards-api.greenhouse.io/v1/boards/\${board.slug}/jobs?content=true"
+            "Greenhouse" -> "https://boards-api.greenhouse.io/v1/boards/${board.slug}/jobs?content=true"
             "Lever" -> {
                 val host = if (board.pageUrl.contains("api.eu.lever.co")) "api.eu.lever.co" else "api.lever.co"
-                "https://$host/v0/postings/\${board.slug}?mode=json"
+                "https://$host/v0/postings/${board.slug}?mode=json"
             }
-            "Ashby" -> "https://api.ashbyhq.com/posting-api/job-board/\${board.slug}?includeCompensation=true"
+            "Ashby" -> "https://api.ashbyhq.com/posting-api/job-board/${board.slug}?includeCompensation=true"
             else -> error("Unsupported career-board provider.")
         }
         val body = getJson(endpoint)
@@ -174,7 +174,7 @@ object CareerBoardStore {
     }
 
     fun encode(boards: List<CompanyCareerBoard>): String = JSONArray().apply {
-        boards.distinctBy { "\${it.provider}:\${it.slug.lowercase()}" }.forEach { board ->
+        boards.distinctBy { "${it.provider}:${it.slug.lowercase()}" }.forEach { board ->
             put(JSONObject().apply {
                 put("company", board.company)
                 put("provider", board.provider)
