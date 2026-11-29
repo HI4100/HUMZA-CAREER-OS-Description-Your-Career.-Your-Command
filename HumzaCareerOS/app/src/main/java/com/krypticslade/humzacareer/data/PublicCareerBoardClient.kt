@@ -28,7 +28,7 @@ object PublicCareerBoardClient {
                 slug = segments.lastOrNull { it !in setOf("jobs", "v1", "boards") }
                     ?: throw IllegalArgumentException("The Greenhouse URL must include its board name.")
             }
-            host == "jobs.lever.co" || host == "api.lever.co" || host == "api.eu.lever.co" -> {
+            host == "jobs.lever.co" || host == "jobs.eu.lever.co" || host == "api.lever.co" || host == "api.eu.lever.co" -> {
                 provider = "Lever"
                 slug = segments.firstOrNull { it !in setOf("v0", "postings") }
                     ?: throw IllegalArgumentException("The Lever URL must include its company site name.")
@@ -48,7 +48,7 @@ object PublicCareerBoardClient {
         val endpoint = when (board.provider) {
             "Greenhouse" -> "https://boards-api.greenhouse.io/v1/boards/${board.slug}/jobs?content=true"
             "Lever" -> {
-                val host = if (board.pageUrl.contains("api.eu.lever.co")) "api.eu.lever.co" else "api.lever.co"
+                val host = if (board.pageUrl.contains("eu.lever.co")) "api.eu.lever.co" else "api.lever.co"
                 "https://$host/v0/postings/${board.slug}?mode=json"
             }
             "Ashby" -> "https://api.ashbyhq.com/posting-api/job-board/${board.slug}?includeCompensation=true"
@@ -127,6 +127,7 @@ object PublicCareerBoardClient {
         val jobs = JSONObject(body).optJSONArray("jobs") ?: JSONArray()
         return (0 until jobs.length()).mapNotNull { index ->
             val job = jobs.optJSONObject(index) ?: return@mapNotNull null
+            if (!job.optBoolean("isListed", true)) return@mapNotNull null
             val title = job.optString("title").trim()
             val url = job.optString("applyUrl").ifBlank { job.optString("jobUrl") }.trim()
             if (title.isBlank() || !url.startsWith("https://")) return@mapNotNull null

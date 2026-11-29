@@ -38,4 +38,14 @@ class PublicCareerBoardClientTest {
         assertEquals("Ashby", board.provider)
         assertEquals("example", board.slug)
     }
+    @Test
+    fun detectsLeverEuBoardUrl() {
+        val board = PublicCareerBoardClient.parseBoardUrl(
+            "Example EU",
+            "https://jobs.eu.lever.co/example-eu"
+        )
+        assertEquals("Lever", board.provider)
+        assertEquals("example-eu", board.slug)
+    }
+
 }

@@ -18,6 +18,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
@@ -225,7 +231,15 @@ fun HcoOnboardingScreen(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
-            when (page) {
+            AnimatedContent(
+                targetState = page,
+                transitionSpec = {
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { width -> width / 14 }) togetherWith
+                        (fadeOut(tween(150)) + slideOutHorizontally(tween(150)) { width -> -width / 14 })
+                },
+                label = "onboarding_step"
+            ) { currentPage ->
+                when (currentPage) {
                 0 -> {
                     Text("Start with your resume", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text("Upload it once. HCO scans it on this device and fills in your profile for you. Nothing is sent to an AI or job site during scanning.",
@@ -335,6 +349,7 @@ fun HcoOnboardingScreen(
                         Text("Review resume details", color = Emerald, fontSize = 14.sp)
                     }
                 }
+            }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
