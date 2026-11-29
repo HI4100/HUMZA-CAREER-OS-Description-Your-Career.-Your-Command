@@ -711,6 +711,7 @@ private fun DiscoverScreen(
     preferredLocation: String,
     preferredEmployment: String,
     applyAssistantEnabled: Boolean,
+    selectedApplyPlatforms: Set<String>,
     onAdd: (Opportunity) -> Unit,
     onUpdate: (Opportunity) -> Unit,
     onStatus: (Long, String) -> Unit,
@@ -719,6 +720,10 @@ private fun DiscoverScreen(
     onAi: (String, (String) -> Unit) -> Unit
 ) {
     var search by rememberSaveable { mutableStateOf("") }
+    val allPortals = listOf("LinkedIn", "Internshala", "Indeed", "Naukri", "Wellfound", "Unstop", "Cutshort")
+    val visiblePortals = remember(selectedApplyPlatforms) {
+        if (selectedApplyPlatforms.isEmpty()) allPortals else allPortals.filter { it in selectedApplyPlatforms }
+    }
     val roleOptions = remember(candidateRoles, preferredEmployment) {
         candidateRoles.sorted().ifEmpty {
             listOf(if (preferredEmployment == "Internship") "Internship" else preferredEmployment)
@@ -772,7 +777,7 @@ private fun DiscoverScreen(
             Text("Type: $preferredEmployment", color = TextMuted, fontSize = 12.sp)
         }
         Text("SEARCH SOURCES", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        listOf("LinkedIn", "Internshala", "Indeed", "Naukri", "Wellfound", "Unstop", "Cutshort").chunked(2).forEach { group ->
+        visiblePortals.chunked(2).forEach { group ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 group.forEach { portal ->
                     OutlinedButton(
