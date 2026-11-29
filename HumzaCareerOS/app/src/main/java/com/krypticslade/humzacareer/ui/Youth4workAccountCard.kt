@@ -50,6 +50,7 @@ fun Youth4workAccountCard(
     var selectedResume by remember { mutableStateOf<Uri?>(null) }
     var selectedResumeName by remember { mutableStateOf("") }
     var confirmResumeUpload by remember { mutableStateOf(false) }
+    var nativeAutoApplyChoice by remember { mutableStateOf<Boolean?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val resumePicker = rememberLauncherForActivityResult(
@@ -119,6 +120,29 @@ fun Youth4workAccountCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
+                Text(
+                    "YOUTH4WORK NATIVE AUTO-APPLY",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "This is the provider's own matching/auto-apply feature, not HCO's per-job approval queue. Enabling it may let Youth4work apply based on its own settings without asking you for each individual job.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { nativeAutoApplyChoice = true },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Review enable") }
+                    OutlinedButton(
+                        onClick = { nativeAutoApplyChoice = false },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Review disable") }
+                }
                 Button(
                     onClick = {
                         busy = true
@@ -179,6 +203,45 @@ fun Youth4workAccountCard(
                 Text(message, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
             }
         }
+    }
+
+    if (nativeAutoApplyChoice != null) {
+        val enabled = nativeAutoApplyChoice == true
+        AlertDialog(
+            onDismissRequest = { nativeAutoApplyChoice = null },
+            title = {
+                Text(if (enabled) "Enable Youth4work's own auto-apply?" else "Disable Youth4work's own auto-apply?")
+            },
+            text = {
+                Text(
+                    if (enabled) {
+                        "You are asking Youth4work to enable its own auto-apply setting for your account. The provider may apply to matching jobs according to the filters/settings on your profile. This is separate from HCO, does not extend to other platforms, and is not a per-job HCO approval. Youth4work's daily application limit and account rules still apply. Continue only if you understand that the provider may submit applications without another HCO prompt."
+                    } else {
+                        "You are asking Youth4work to turn off its native auto-apply setting. HCO's separate single-job flow will still require your approval for each application."
+                    }
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        nativeAutoApplyChoice = null
+                        busy = true
+                        message = if (enabled) "Requesting Youth4work auto-apply enable…" else "Requesting Youth4work auto-apply disable…"
+                        scope.launch {
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) { repository.setNativeAutoApply(enabled) }
+                            }
+                            message = result.getOrElse { it.message ?: "Could not update the provider setting." }
+                            busy = false
+                        }
+                    },
+                    enabled = !busy
+                ) { Text(if (enabled) "Confirm enable" else "Confirm disable") }
+            },
+            dismissButton = {
+                TextButton(onClick = { nativeAutoApplyChoice = null }) { Text("Cancel") }
+            }
+        )
     }
 
     if (confirmResumeUpload && selectedResume != null) {
