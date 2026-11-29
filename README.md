@@ -1,4 +1,4 @@
-# HUMZA CAREER OS — HCO 2.0 Launch Edition
+# HUMZA CAREER OS — HCO 3.0 Security & Multi-user Edition
 
 **Your Career. Your Command.**  
 **Made by Humza Warsi (Kryptic Slade) ✨✨**
@@ -7,21 +7,24 @@ A native Android career command center with resume-first onboarding, job discove
 
 ## Active release branch
 
-- Branch: release/2.0-launch-edition
-- App version target: 2.0.0 (versionCode 4)
+- Branch: release/3.0-security-multiuser
+- App version target: 3.0.0 (versionCode 5)
 - Package: com.krypticslade.humzacareer
 - Android: min API 26, compile / target SDK 35
 - Source: HumzaCareerOS/
 
 This is the current development release lane. Do not treat the branch as release-ready until its latest GitHub Actions run passes and the physical-device smoke test is recorded.
 
-## What HCO 2.0 includes in source
+## What HCO 3.0 includes in source
 
 - White and emerald default design; Light, Dark and System appearance.
 - Animated welcome flow and full-screen dashboard/navigation.
 - Resume-first onboarding with local PDF, DOCX and TXT extraction, plus guided resume creation.
 - Two editable resume tracks, standard PDF export and job-specific AI-tailored resume drafts with editable PDF export.
-- Public job-board discovery for Greenhouse, Lever and Ashby, user-configured RSS feeds, manual import, Android share import and external portal handoff.
+- Public job discovery through Youth4work, Jobicy, Remotive and Remote OK, supported Greenhouse / Lever / Ashby boards, RSS and manual/share imports.
+- Supabase multi-user accounts and optional cloud sync for application and interview records, protected with RLS.
+- Dedicated interview tracking and notifications.
+- Youth4work OAuth connection, explicit approval for individual applications, and provider application-history sync.
 - Profile-aware match estimates, resume-to-job keyword coverage and conservative risk indicators.
 - INR stipend normalization for clearly labeled amounts and pay periods.
 - Company/listing source signals and warnings.
@@ -39,7 +42,7 @@ For the authoritative inventory of implemented, limited and missing features, re
 
 The application assistant prepares an application pack, offers Android Autofill where supported, opens the saved official application URL and records the result only after user confirmation and evidence.
 
-It does not universally log in, fill every portal, bypass CAPTCHA or submit applications across LinkedIn, Internshala, Naukri or other websites. Choosing a portal in preferences does not connect an account. Direct submission requires a supported, authorized integration and explicit user approval.
+Only Youth4work is directly integrated for submission in this branch: HCO connects through provider OAuth, asks separately before each job, and marks Submitted only after provider confirmation. This is not bulk auto-apply. Other portals remain official-page handoffs; no CAPTCHA or login protection is bypassed.
 
 ## Build from an Android phone
 
@@ -48,7 +51,7 @@ The GitHub Actions workflow is phone-triggerable:
 1. Open this private repository in GitHub Mobile or a browser.
 2. Open Actions.
 3. Select HUMZA CAREER OS - Android APK.
-4. Run it on release/2.0-launch-edition, or push a source change to trigger a run.
+4. Run it on release/3.0-security-multiuser, or push a source change to trigger a run.
 5. Inspect the completed run. Download the APK, source archive, build report, JUnit results and Android Lint report from its artifact.
 
 GitHub-hosted runners build the Android project; no local Android SDK or always-on server is required.
