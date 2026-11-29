@@ -1464,11 +1464,11 @@ private fun SettingsScreen(
                 }
             }
             item {
-                SettingsSection("AUTO-APPLY WORKFLOW", "Your saved job-platform preferences", Icons.Filled.AutoAwesome) {
+                SettingsSection("APPLICATION ASSISTANT", "Guided automation and user-approved handoff", Icons.Filled.AutoAwesome) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Workflow preference", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (autoApplyEnabled) "Enabled · awaiting supported connections" else "Paused", color = TextMuted, fontSize = 12.sp)
+                            Text(if (autoApplyEnabled) "Enabled · preparation and official-page handoff" else "Paused", color = TextMuted, fontSize = 14.sp)
                         }
                         Switch(
                             checked = autoApplyEnabled,
@@ -1485,7 +1485,7 @@ private fun SettingsScreen(
                         lineHeight = 15.sp
                     )
                     Text(
-                        "Platform accounts are not connected by selecting them. HCO will only submit through a supported, authorized connection and with your approval. Otherwise it prepares the application and opens the official apply page.",
+                        "Saved platform choices are preferences, not connected accounts. HCO prepares job-specific material, offers Android Autofill for supported form fields and opens the official application page. Direct submission is not enabled for these portals; the user must review and submit. HCO records a submission only after confirmation evidence is supplied.",
                         color = TextMuted,
                         fontSize = 13.sp,
                         lineHeight = 14.sp
@@ -1646,7 +1646,7 @@ private fun SettingsScreen(
                         }
                     }
                     Text("Made by Humza Warsi (Kryptic Slade) ✨✨", color = Emerald, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Version 1.2.0 · Android · Private local workspaces", color = TextMuted, fontSize = 12.sp)
+                    Text("Version 2.0.0 · Launch Edition · Android", color = TextMuted, fontSize = 14.sp)
                 }
             }
             if (message.isNotBlank()) item { Text(message, color = Emerald, fontSize = 12.sp) }
