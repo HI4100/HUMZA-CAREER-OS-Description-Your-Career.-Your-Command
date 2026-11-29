@@ -23,7 +23,7 @@ This is an active release-development branch. A green CI build and physical-devi
 - Light, Dark and System appearance modes, with white and emerald as the default.
 - Animated welcome flow, dashboard and five primary navigation areas.
 - Resume-first onboarding: import PDF, DOCX or TXT; scan locally; review extracted details; or use guided resume creation.
-- Two editable resume tracks and local PDF export.
+- Two editable resume tracks, standard PDF export and job-specific AI-tailored resume drafts with editable PDF export.
 - Job discovery from public Greenhouse, Lever and Ashby boards, configured public RSS feeds, Android share imports, manual entry and portal handoff.
 - Transparent job-match estimates, keyword coverage and conservative risk-language warnings.
 - INR monthly stipend normalization when currency and period are explicit.
