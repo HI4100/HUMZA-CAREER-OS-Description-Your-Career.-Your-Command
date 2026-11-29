@@ -106,7 +106,8 @@ This roadmap tracks the gap between the current Android baseline and the larger 
 
 ## Next active actions
 
-1. Obtain the first green CI build and inspect the APK artifact and report.
-2. Add small deterministic domain tests and database migration coverage.
-3. Prepare a manual Android install/smoke checklist and collect device results.
-4. Begin workspace-isolation design before implementing cloud sync.
+1. Complete the first physical-device installation and smoke test using `docs/INSTALL-AND-SMOKE-TEST.md`; record device model, Android version and results.
+2. Add SQLite schema migration, duplicate-import, backup/restore and workspace-isolation tests.
+3. Review the 21 legacy lint warnings from the first clean baseline; prioritize accessibility, security and Android compatibility findings before cosmetic modernization.
+4. Design the five-workspace boundary model and cross-workspace access tests before adding cloud sync.
+5. Evaluate stable release signing only after the owner has a secure, backed-up keystore and explicitly approves GitHub encrypted-secret setup.
