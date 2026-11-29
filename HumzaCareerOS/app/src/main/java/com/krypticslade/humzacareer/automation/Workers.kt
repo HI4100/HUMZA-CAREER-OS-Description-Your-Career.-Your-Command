@@ -32,34 +32,31 @@ class FeedSyncWorker(context: Context, params: WorkerParameters) : Worker(contex
 
 class FollowUpWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result = try {
-        val today = LocalDate.now().toString()
-        val workspaceId = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).activeId()
-        val database = CareerDatabase(applicationContext, workspaceId)
-        val dueFollowUps = database.dueFollowUps(today)
-        val todayDate = LocalDate.now()
-        val deadlineHorizon = todayDate.plusDays(3)
-        val upcomingInterviews = database.upcomingInterviews(
-            System.currentTimeMillis() + TimeUnit.HOURS.toMillis(24)
-        )
-        val upcomingDeadlines = database.getAll().filter { item ->
-            if (item.deadline.isBlank() || item.status in listOf("Offer", "Rejected", "Withdrawn")) {
-                false
-            } else {
-                val deadline = runCatching { LocalDate.parse(item.deadline) }.getOrNull()
+        val workspaceManager = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext)
+        workspaceManager.list().forEachIndexed { index, workspace ->
+            val database = CareerDatabase(applicationContext, workspace.id)
+            val todayDate = LocalDate.now()
+            val deadlineHorizon = todayDate.plusDays(3)
+            val upcomingInterviews = database.upcomingInterviews(
+                System.currentTimeMillis() + TimeUnit.HOURS.toMillis(24)
+            )
+            val dueFollowUps = database.dueFollowUps(todayDate.toString())
+            val upcomingDeadlines = database.getAll().filter { opportunity ->
+                val deadline = runCatching { LocalDate.parse(opportunity.deadline) }.getOrNull()
                 deadline != null && !deadline.isBefore(todayDate) && !deadline.isAfter(deadlineHorizon)
             }
-        }
-        if (dueFollowUps.isNotEmpty() || upcomingDeadlines.isNotEmpty() || upcomingInterviews.isNotEmpty()) {
-            val parts = buildList {
-                if (dueFollowUps.isNotEmpty()) add(dueFollowUps.size.toString() + " application follow-up(s) due")
-                if (upcomingDeadlines.isNotEmpty()) add(upcomingDeadlines.size.toString() + " job deadline(s) within three days")
-                if (upcomingInterviews.isNotEmpty()) add(upcomingInterviews.size.toString() + " interview(s) in the next 24 hours")
+            if (dueFollowUps.isNotEmpty() || upcomingDeadlines.isNotEmpty() || upcomingInterviews.isNotEmpty()) {
+                val reminders = buildList {
+                    if (dueFollowUps.isNotEmpty()) add(dueFollowUps.size.toString() + " application follow-up(s) due")
+                    if (upcomingDeadlines.isNotEmpty()) add(upcomingDeadlines.size.toString() + " job deadline(s) within three days")
+                    if (upcomingInterviews.isNotEmpty()) add(upcomingInterviews.size.toString() + " interview(s) in the next 24 hours")
+                }.joinToString(" · ")
+                NotificationHelper.show(
+                    applicationContext,
+                    "Career reminder · workspace " + (index + 1),
+                    reminders
+                )
             }
-            NotificationHelper.show(
-                applicationContext,
-                "Career actions need attention",
-                parts.joinToString(" · ")
-            )
         }
         Result.success()
     } catch (_: Exception) {
@@ -69,13 +66,15 @@ class FollowUpWorker(context: Context, params: WorkerParameters) : Worker(contex
 
 class GlobalJobsWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result = try {
-        val workspaceId = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).activeId()
-        val added = GlobalJobSourceClient.syncConfiguredSources(applicationContext, workspaceId)
+        val workspaces = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).list()
+        val added = workspaces.sumOf { workspace ->
+            GlobalJobSourceClient.syncConfiguredSources(applicationContext, workspace.id)
+        }
         if (added > 0) {
             NotificationHelper.show(
                 applicationContext,
                 "New public jobs discovered",
-                added.toString() + " new listing(s) were added to your Discover feed."
+                added.toString() + " new listing(s) were added across your HCO workspaces."
             )
         }
         Result.success()
@@ -86,21 +85,24 @@ class GlobalJobsWorker(context: Context, params: WorkerParameters) : Worker(cont
 
 class CareerCloudSyncWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result = try {
-        val workspaceId = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).activeId()
-        val repository = HcoAccountRepository(applicationContext, workspaceId)
-        if (!repository.isConfigured || repository.accountEmail().isNullOrBlank()) {
-            Result.success()
-        } else {
-            val report = repository.sync(CareerDatabase(applicationContext, workspaceId))
-            if (report.applicationsPulled + report.interviewsPulled > 0) {
-                NotificationHelper.show(
-                    applicationContext,
-                    "HCO workspace synced",
-                    report.summary()
-                )
+        val workspaces = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).list()
+        val reports = workspaces.mapNotNull { workspace ->
+            val repository = HcoAccountRepository(applicationContext, workspace.id)
+            if (!repository.isConfigured || repository.accountEmail().isNullOrBlank()) {
+                null
+            } else {
+                repository.sync(CareerDatabase(applicationContext, workspace.id))
             }
-            Result.success()
         }
+        val received = reports.sumOf { it.applicationsPulled + it.interviewsPulled }
+        if (received > 0) {
+            NotificationHelper.show(
+                applicationContext,
+                "HCO workspaces synced",
+                received.toString() + " updated application/interview record(s) received."
+            )
+        }
+        Result.success()
     } catch (_: Exception) {
         Result.retry()
     }
