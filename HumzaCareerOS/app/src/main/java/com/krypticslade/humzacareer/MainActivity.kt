@@ -1627,6 +1627,8 @@ private fun SettingsScreen(
     onTextScaleChange: (Float) -> Unit,
     applyAssistantEnabled: Boolean,
     onApplyAssistantChange: (Boolean) -> Unit,
+    selectedApplyPlatforms: Set<String>,
+    onApplyPlatformsChange: (Set<String>) -> Unit,
     workspaceManager: WorkspaceManager,
     currentWorkspaceId: String,
     onWorkspaceSwitch: (String) -> Unit,
@@ -1652,7 +1654,6 @@ private fun SettingsScreen(
     var switchTargetId by remember { mutableStateOf<String?>(null) }
     var workspaceMessage by remember { mutableStateOf("") }
     var workspaceList by remember { mutableStateOf(workspaceManager.list()) }
-    val autoApplyPlatforms = prefs.getStringSet("auto_apply_platforms", emptySet()) ?: emptySet()
 
     var endpoint by remember { mutableStateOf(prefs.getString("ai_endpoint", "https://api.openai.com/v1") ?: "https://api.openai.com/v1") }
     var model by remember { mutableStateOf(prefs.getString("ai_model", "gpt-4.1-mini") ?: "gpt-4.1-mini") }
@@ -1719,15 +1720,34 @@ private fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Enable Apply Assistant", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (autoApplyEnabled) "Enabled · ready for assisted applications" else "Paused", color = TextMuted, fontSize = 12.sp)
+                            Text(if (applyAssistantEnabled) "Enabled · ready for assisted applications" else "Paused", color = TextMuted, fontSize = 12.sp)
                         }
                         Switch(
                             checked = applyAssistantEnabled,
                             onCheckedChange = onApplyAssistantChange
                         )
                     }
+                    Text("Choose which job portals appear in Discover.", color = TextMuted, fontSize = 12.sp)
+                    listOf("LinkedIn", "Internshala", "Indeed", "Naukri", "Wellfound", "Unstop", "Cutshort").chunked(2).forEach { group ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            group.forEach { portal ->
+                                FilterChip(
+                                    selected = portal in selectedApplyPlatforms,
+                                    onClick = {
+                                        val updated = if (portal in selectedApplyPlatforms) {
+                                            selectedApplyPlatforms - portal
+                                        } else {
+                                            selectedApplyPlatforms + portal
+                                        }
+                                        onApplyPlatformsChange(updated)
+                                    },
+                                    label = { Text(portal, fontSize = 12.sp) }
+                                )
+                            }
+                        }
+                    }
                     Text(
-                        "Selected sources: " + if (autoApplyPlatforms.isEmpty()) "None" else autoApplyPlatforms.sorted().joinToString(", "),
+                        "Selected sources: " + if (selectedApplyPlatforms.isEmpty()) "All available" else selectedApplyPlatforms.sorted().joinToString(", "),
                         color = TextMuted,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
