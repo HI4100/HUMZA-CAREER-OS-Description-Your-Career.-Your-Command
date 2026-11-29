@@ -666,6 +666,10 @@ private fun DiscoverScreen(
     opportunities: List<Opportunity>,
     sharedText: String,
     onShareConsumed: () -> Unit,
+    resumeAvailable: Boolean,
+    resumeFilePath: String,
+    resumeProfileLines: List<String>,
+    candidateName: String,
     onAdd: (Opportunity) -> Unit,
     onUpdate: (Opportunity) -> Unit,
     onStatus: (Long, String) -> Unit,
@@ -677,8 +681,10 @@ private fun DiscoverScreen(
     var showAdd by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Opportunity?>(null) }
     LaunchedEffect(sharedText) { if (sharedText.isNotBlank()) showAdd = true }
-    val filtered = opportunities.filter {
-        search.isBlank() || listOf(it.company, it.role, it.location, it.description, it.source).any { field -> field.contains(search, true) }
+    val filtered = remember(opportunities, search) {
+        opportunities.filter {
+            search.isBlank() || listOf(it.company, it.role, it.location, it.description, it.source).any { field -> field.contains(search, true) }
+        }
     }
 
     Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 18.dp)) {
@@ -754,7 +760,11 @@ private fun DiscoverScreen(
             onStatus = onStatus,
             onDelete = { onDelete(opportunity.id); selected = null },
             onOpenUrl = onOpenUrl,
-            onAi = onAi
+            onAi = onAi,
+            resumeAvailable = resumeAvailable,
+            resumeFilePath = resumeFilePath,
+            resumeProfileLines = resumeProfileLines,
+            candidateName = candidateName
         )
     }
 }
@@ -878,9 +888,14 @@ private fun OpportunityDetailDialog(
     onStatus: (Long, String) -> Unit,
     onDelete: () -> Unit,
     onOpenUrl: (String) -> Unit,
-    onAi: (String, (String) -> Unit) -> Unit
+    onAi: (String, (String) -> Unit) -> Unit,
+    resumeAvailable: Boolean,
+    resumeFilePath: String,
+    resumeProfileLines: List<String>,
+    candidateName: String
 ) {
     var statusExpanded by remember { mutableStateOf(false) }
+    var showApplyAssistant by remember { mutableStateOf(false) }
     var editing by remember(opportunity.id) { mutableStateOf(false) }
     var editCompany by remember(opportunity.id) { mutableStateOf(opportunity.company) }
     var editRole by remember(opportunity.id) { mutableStateOf(opportunity.role) }
@@ -985,17 +1000,40 @@ private fun OpportunityDetailDialog(
                     TextButton(onClick = { onUpdate(opportunity.copy(nextFollowUp = followUp.trim(), notes = notes.trim(), confirmation = confirmation.trim())); onDismiss() }) { Text("Save notes", color = TextPrimary, fontSize = 11.sp) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    TextButton(onClick = onDelete) { Text("Delete", color = RedSoft, fontSize = 11.sp) }
+                    TextButton(onClick = onDelete) { Text("Delete", color = RedSoft, fontSize = 12.sp) }
                     if (opportunity.url.isNotBlank()) {
-                        OutlinedButton(onClick = { onUpdate(opportunity.copy(status = if (opportunity.status == "Discovered") "Preparing" else opportunity.status, nextFollowUp = followUp.trim(), notes = notes.trim())); onOpenUrl(opportunity.url) }, border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(10.dp)) {
-                            Text("Open listing", color = TextPrimary, fontSize = 11.sp); Spacer(Modifier.width(3.dp)); Icon(Icons.Outlined.OpenInNew, null, tint = TextMuted, modifier = Modifier.size(13.dp))
+                        OutlinedButton(onClick = { onOpenUrl(opportunity.url) }, border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(10.dp)) {
+                            Text("Open listing", color = TextPrimary, fontSize = 12.sp); Spacer(Modifier.width(3.dp)); Icon(Icons.Outlined.OpenInNew, null, tint = TextMuted, modifier = Modifier.size(13.dp))
                         }
                     }
-                    Button(onClick = { submitAcknowledged = false; confirmSubmit = true }, colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(10.dp)) { Text("Mark submitted", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    Button(onClick = { submitAcknowledged = false; confirmSubmit = true }, colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(10.dp)) { Text("Mark submitted", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                }
+                Button(
+                    onClick = { showApplyAssistant = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("Prepare / apply with HCO", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
     )
+    if (showApplyAssistant) {
+        HcoAssistedApplicationDialog(
+            opportunity = opportunity,
+            resumeAvailable = resumeAvailable,
+            resumeFilePath = resumeFilePath,
+            candidateName = candidateName,
+            resumeProfileLines = resumeProfileLines,
+            onUpdate = onUpdate,
+            onOpenUrl = onOpenUrl,
+            onDismiss = { showApplyAssistant = false }
+        )
+    }
+
     if (confirmSubmit) {
         AlertDialog(
             onDismissRequest = { confirmSubmit = false }, containerColor = Panel,
@@ -1026,6 +1064,10 @@ private fun DetailLine(label: String, value: String) {
 @Composable
 private fun PipelineScreen(
     opportunities: List<Opportunity>,
+    resumeAvailable: Boolean,
+    resumeFilePath: String,
+    resumeProfileLines: List<String>,
+    candidateName: String,
     onStatus: (Long, String) -> Unit,
     onUpdate: (Opportunity) -> Unit,
     onDelete: (Long) -> Unit,
@@ -1034,8 +1076,17 @@ private fun PipelineScreen(
 ) {
     var filter by rememberSaveable { mutableStateOf("All") }
     var selected by remember { mutableStateOf<Opportunity?>(null) }
-    val filters = listOf("All", "Shortlisted", "Preparing", "Submitted", "Interview", "Offer", "Rejected")
-    val pipelineItems = opportunities.filter { filter == "All" || it.status == filter || (filter == "Submitted" && it.status in listOf("Submitted", "Assessment")) }
+    val filters = listOf("All", "Apply queue", "Shortlisted", "Preparing", "Submitted", "Interview", "Offer", "Rejected")
+    val pipelineItems = remember(opportunities, filter) {
+        opportunities.filter {
+            when (filter) {
+                "Apply queue" -> it.status in setOf("Preparing", "Awaiting Approval", "Follow-up Required")
+                "Submitted" -> it.status in listOf("Submitted", "Assessment")
+                "All" -> true
+                else -> it.status == filter
+            }
+        }
+    }
     Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 18.dp)) {
         Spacer(Modifier.height(18.dp))
         ScreenHeader("Application pipeline", "One record for every real application")
@@ -1057,7 +1108,7 @@ private fun PipelineScreen(
         }
         Spacer(Modifier.height(13.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${pipelineItems.size} RECORD(S)", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("${pipelineItems.size} RECORD(S)", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
             Text("Sorted by recent activity", color = TextMuted, fontSize = 10.sp)
         }
@@ -1073,7 +1124,7 @@ private fun PipelineScreen(
                             TextButton(onClick = { onStatus(opportunity.id, nextStatus(opportunity.status)) }) {
                                 Text("Move to ${nextStatus(opportunity.status)}", color = Emerald, fontSize = 10.sp)
                             }
-                            TextButton(onClick = { selected = opportunity }) { Text("Manage", color = TextMuted, fontSize = 10.sp) }
+                            TextButton(onClick = { selected = opportunity }) { Text("Manage", color = TextMuted, fontSize = 12.sp) }
                         }
                     }
                 }
@@ -1081,7 +1132,19 @@ private fun PipelineScreen(
         }
     }
     selected?.let { opportunity ->
-        OpportunityDetailDialog(opportunity, { selected = null }, onUpdate, onStatus, { onDelete(opportunity.id); selected = null }, onOpenUrl, onAi)
+        OpportunityDetailDialog(
+            opportunity = opportunity,
+            onDismiss = { selected = null },
+            onUpdate = onUpdate,
+            onStatus = onStatus,
+            onDelete = { onDelete(opportunity.id); selected = null },
+            onOpenUrl = onOpenUrl,
+            onAi = onAi,
+            resumeAvailable = resumeAvailable,
+            resumeFilePath = resumeFilePath,
+            resumeProfileLines = resumeProfileLines,
+            candidateName = candidateName
+        )
     }
 }
 
