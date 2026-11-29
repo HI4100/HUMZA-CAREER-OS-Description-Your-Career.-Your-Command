@@ -91,8 +91,16 @@ import java.time.LocalDate
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_TAB = "com.krypticslade.humzacareer.EXTRA_OPEN_TAB"
+        const val TAB_HOME = "HOME"
+        const val TAB_DISCOVER = "DISCOVER"
+        const val TAB_PIPELINE = "PIPELINE"
+    }
+
     private var sharedListingText by mutableStateOf("")
     private var youth4workAuthCallback by mutableStateOf("")
+    private var notificationOpenTab by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,10 +108,7 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(245, 248, 245)
         sharedListingText = incomingText(intent)
         youth4workAuthCallback = incomingYouth4workCallback(intent)
-        WorkScheduler.schedule(this)
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4102)
-        }
+        notificationOpenTab = intent.getStringExtra(EXTRA_OPEN_TAB).orEmpty()
         setContent {
             val themePrefs = remember {
                 getSharedPreferences("hco_app_preferences", Context.MODE_PRIVATE)
@@ -137,7 +142,9 @@ class MainActivity : ComponentActivity() {
                     },
                     onShareConsumed = { sharedListingText = "" },
                     youth4workCallback = youth4workAuthCallback,
-                    onYouth4workCallbackConsumed = { youth4workAuthCallback = "" }
+                    onYouth4workCallbackConsumed = { youth4workAuthCallback = "" },
+                    notificationOpenTab = notificationOpenTab,
+                    onNotificationTabConsumed = { notificationOpenTab = "" }
                 )
             }
         }
@@ -149,6 +156,7 @@ class MainActivity : ComponentActivity() {
         sharedListingText = incomingText(intent)
         val authReturn = incomingYouth4workCallback(intent)
         if (authReturn.isNotBlank()) youth4workAuthCallback = authReturn
+        notificationOpenTab = intent.getStringExtra(EXTRA_OPEN_TAB).orEmpty()
     }
 
     private fun incomingYouth4workCallback(intent: Intent?): String =
@@ -175,7 +183,9 @@ private fun HumzaCareerApp(
     onThemeChanged: (String) -> Unit,
     onShareConsumed: () -> Unit,
     youth4workCallback: String,
-    onYouth4workCallbackConsumed: () -> Unit
+    onYouth4workCallbackConsumed: () -> Unit,
+    notificationOpenTab: String,
+    onNotificationTabConsumed: () -> Unit
 ) {
     val context = appContext
     val workspaceManager = remember { WorkspaceManager(context) }
@@ -198,6 +208,17 @@ private fun HumzaCareerApp(
     val hapticView = (context as? ComponentActivity)?.window?.decorView
 
     var selectedTab by remember(activeWorkspaceId) { mutableStateOf(MainTab.HOME.name) }
+
+    LaunchedEffect(notificationOpenTab) {
+        if (notificationOpenTab.isNotBlank()) {
+            selectedTab = when (notificationOpenTab) {
+                MainActivity.TAB_DISCOVER -> MainTab.DISCOVER.name
+                MainActivity.TAB_PIPELINE -> MainTab.PIPELINE.name
+                else -> MainTab.HOME.name
+            }
+            onNotificationTabConsumed()
+        }
+    }
     var opportunities by remember(activeWorkspaceId) { mutableStateOf(emptyList<Opportunity>()) }
     var stats by remember(activeWorkspaceId) { mutableStateOf(CareerStats()) }
     var recentActivity by remember(activeWorkspaceId) { mutableStateOf(emptyList<String>()) }
@@ -217,6 +238,25 @@ private fun HumzaCareerApp(
             prefs.getBoolean("auto_apply_prompt_pending", false) &&
                 !prefs.getBoolean("auto_apply_prompt_seen", false)
         )
+    }
+
+    // Start scheduled work only after this workspace has a real candidate profile.
+    // Asking for notifications during the cold-start splash interrupted first launch.
+    LaunchedEffect(activeWorkspaceId, onboardingDone, workspaceLocked, showAutoApplyPrompt) {
+        if (onboardingDone && !workspaceLocked) {
+            WorkScheduler.schedule(context)
+            val canAskNotifications = !showAutoApplyPrompt &&
+                Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !prefs.getBoolean("notification_permission_prompted", false)
+            if (canAskNotifications) {
+                prefs.edit().putBoolean("notification_permission_prompted", true).apply()
+                (context as? ComponentActivity)?.requestPermissions(
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    4102
+                )
+            }
+        }
     }
 
     SideEffect {
