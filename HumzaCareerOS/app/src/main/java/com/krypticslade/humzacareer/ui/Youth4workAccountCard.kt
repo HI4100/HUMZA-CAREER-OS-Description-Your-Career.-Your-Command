@@ -31,7 +31,8 @@ import kotlinx.coroutines.withContext
 fun Youth4workAccountCard(
     repository: Youth4workAccountRepository,
     connectionVersion: Int,
-    onOpenAuthorization: (String) -> Unit
+    onOpenAuthorization: (String) -> Unit,
+    onSyncApplications: (List<com.krypticslade.humzacareer.data.Opportunity>) -> Unit
 ) {
     var connected by remember(repository, connectionVersion) {
         mutableStateOf(repository.isConnected)
@@ -71,6 +72,26 @@ fun Youth4workAccountCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
+                Button(
+                    onClick = {
+                        busy = true
+                        message = "Reading applications from Youth4work…"
+                        scope.launch {
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) { repository.listMyApplications() }
+                            }
+                            busy = false
+                            result.onSuccess { applications ->
+                                onSyncApplications(applications)
+                                message = applications.size.toString() + " application record(s) received from Youth4work."
+                            }.onFailure {
+                                message = it.message ?: "Could not read your Youth4work applications."
+                            }
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Sync my Youth4work applications") }
                 OutlinedButton(
                     onClick = {
                         repository.disconnectOnThisDevice()
