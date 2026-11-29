@@ -80,6 +80,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
+import java.io.File
 import java.time.LocalDate
 import java.util.Locale
 
@@ -359,13 +360,13 @@ private fun HumzaCareerApp(
                 .putString("profile_skills", answers["skills"].orEmpty())
                 .putString("resume_choice", answers["resume_choice"].orEmpty())
                 .putString("resume_source_text", answers["resume_text"].orEmpty())
-                .putString("resume_attachment_uri", answers["resume_file_uri"].orEmpty())
+                .putString("resume_attachment_path", answers["resume_file_path"].orEmpty())
                 .putString("resume_attachment_name", answers["resume_file_name"].orEmpty())
                 .putString("resume_attachment_mime", answers["resume_file_mime"].orEmpty())
                 .putBoolean("onboarding_complete", true)
                 .apply()
             val hasExistingResume = answers["resume_choice"] == "I already have a resume" &&
-                (answers["resume_text"].orEmpty().isNotBlank() || answers["resume_file_uri"].orEmpty().isNotBlank())
+                (answers["resume_text"].orEmpty().isNotBlank() || answers["resume_file_path"].orEmpty().isNotBlank())
             prefs.edit()
                 .putBoolean("resume_ready", hasExistingResume)
                 .putBoolean("auto_apply_prompt_pending", hasExistingResume)
@@ -1111,6 +1112,8 @@ private fun ResumeStudio(
     var projects by remember(prefix) { mutableStateOf(prefs.getString(prefix + "projects", "") ?: "") }
     var certifications by remember(prefix) { mutableStateOf(prefs.getString(prefix + "certifications", "") ?: "") }
     var resumeSourceText by remember(prefix) { mutableStateOf(prefs.getString(prefix + "source_text", prefs.getString("resume_source_text", "")) ?: "") }
+    var attachmentPath by remember { mutableStateOf(prefs.getString("resume_attachment_path", "") ?: "") }
+    var attachmentName by remember { mutableStateOf(prefs.getString("resume_attachment_name", "") ?: "") }
     var targetCompany by remember { mutableStateOf("") }
     var targetRole by remember { mutableStateOf("") }
     var jobDescription by remember { mutableStateOf("") }
@@ -1172,6 +1175,24 @@ private fun ResumeStudio(
             item { DarkField(skills, { skills = it }, "Skills (only verified skills)", minLines = 3) }
             item { DarkField(projects, { projects = it }, "Projects and practical work", minLines = 3) }
             item { DarkField(certifications, { certifications = it }, "Certifications (if any)", minLines = 2) }
+            if (attachmentPath.isNotBlank() && File(attachmentPath).isFile) {
+                item {
+                    Surface(color = Panel, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Line)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("EXISTING RESUME ATTACHED", color = Emerald, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(attachmentName.ifBlank { "Resume document" }, color = TextPrimary, fontSize = 11.sp)
+                            Text("Private app-storage copy · not uploaded", color = TextMuted, fontSize = 9.sp)
+                            TextButton(onClick = {
+                                File(attachmentPath).delete()
+                                attachmentPath = ""
+                                attachmentName = ""
+                                prefs.edit().remove("resume_attachment_path").remove("resume_attachment_name").remove("resume_attachment_mime").apply()
+                                statusMessage = "Resume attachment removed from this device."
+                            }) { Text("Remove attachment", color = RedSoft, fontSize = 10.sp) }
+                        }
+                    }
+                }
+            }
             item { DarkField(resumeSourceText, { resumeSourceText = it }, "Existing resume text / notes (optional)", minLines = 4) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1382,6 +1403,8 @@ private fun SettingsScreen(
     var switchTargetId by remember { mutableStateOf<String?>(null) }
     var workspaceMessage by remember { mutableStateOf("") }
     var workspaceList by remember { mutableStateOf(workspaceManager.list()) }
+    var autoApplyEnabled by remember { mutableStateOf(prefs.getBoolean("auto_apply_enabled", false)) }
+    val autoApplyPlatforms = prefs.getStringSet("auto_apply_platforms", emptySet()) ?: emptySet()
 
     var endpoint by remember { mutableStateOf(prefs.getString("ai_endpoint", "https://api.openai.com/v1") ?: "https://api.openai.com/v1") }
     var model by remember { mutableStateOf(prefs.getString("ai_model", "gpt-4.1-mini") ?: "gpt-4.1-mini") }
@@ -1427,6 +1450,35 @@ private fun SettingsScreen(
                         FilterChip(selected = themeLight, onClick = { onThemeChange(true) }, label = { Text("Light", fontSize = 11.sp) })
                         FilterChip(selected = !themeLight, onClick = { onThemeChange(false) }, label = { Text("Dark", fontSize = 11.sp) })
                     }
+                }
+            }
+            item {
+                SettingsSection("AUTO-APPLY WORKFLOW", "Your saved job-platform preferences", Icons.Filled.AutoAwesome) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Workflow preference", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (autoApplyEnabled) "Enabled · awaiting supported connections" else "Paused", color = TextMuted, fontSize = 10.sp)
+                        }
+                        Switch(
+                            checked = autoApplyEnabled,
+                            onCheckedChange = {
+                                autoApplyEnabled = it
+                                prefs.edit().putBoolean("auto_apply_enabled", it).apply()
+                            }
+                        )
+                    }
+                    Text(
+                        "Selected sources: " + if (autoApplyPlatforms.isEmpty()) "None" else autoApplyPlatforms.sorted().joinToString(", "),
+                        color = TextMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 15.sp
+                    )
+                    Text(
+                        "Platform accounts are not connected by selecting them. HCO will only submit through a supported, authorized connection and with your approval. Otherwise it prepares the application and opens the official apply page.",
+                        color = TextMuted,
+                        fontSize = 9.sp,
+                        lineHeight = 14.sp
+                    )
                 }
             }
             item {

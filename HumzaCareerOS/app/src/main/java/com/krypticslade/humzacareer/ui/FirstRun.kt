@@ -52,14 +52,24 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import java.io.File
+import java.util.UUID
 
 @Composable
 fun HcoWelcomeScreen(onFinished: () -> Unit) {
+    var showGlyph by remember { mutableStateOf(false) }
+    var showName by remember { mutableStateOf(false) }
+    var showTagline by remember { mutableStateOf(false) }
     var showCredit by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(850)
+        showGlyph = true
+        delay(550)
+        showName = true
+        delay(420)
+        showTagline = true
+        delay(420)
         showCredit = true
-        delay(1450)
+        delay(950)
         onFinished()
     }
     Box(
@@ -70,23 +80,27 @@ fun HcoWelcomeScreen(onFinished: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            BrandGlyph()
-            AnimatedVisibility(visible = true, enter = fadeIn() + scaleIn()) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "HUMZA CAREER OS",
-                        color = TextPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.1.sp
-                    )
-                    Text("Your Career. Your Command.", color = Emerald, fontSize = 13.sp)
-                }
+            AnimatedVisibility(visible = showGlyph, enter = fadeIn() + scaleIn()) {
+                BrandGlyph()
             }
-            AnimatedVisibility(visible = showCredit, enter = fadeIn() + scaleIn()) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Made by Humza Warsi (Kryptic Slade) ✨✨", color = TextMuted, fontSize = 11.sp)
-                }
+            AnimatedVisibility(visible = showName, enter = fadeIn() + scaleIn()) {
+                Text(
+                    "HUMZA CAREER OS",
+                    color = TextPrimary,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.1.sp
+                )
+            }
+            AnimatedVisibility(visible = showTagline, enter = fadeIn()) {
+                Text("Your Career. Your Command.", color = Emerald, fontSize = 13.sp)
+            }
+            AnimatedVisibility(visible = showCredit, enter = fadeIn()) {
+                Text(
+                    "Made by Humza Warsi (Kryptic Slade) ✨✨",
+                    color = TextMuted,
+                    fontSize = 11.sp
+                )
             }
         }
     }
@@ -125,7 +139,7 @@ fun HcoOnboardingScreen(
     val roleOptions = listOf("Data Analyst", "Business Analyst", "Power BI / BI", "Software QA", "AI Operations", "Developer", "Other")
 
     val context = LocalContext.current
-    var resumeFileUri by remember { mutableStateOf("") }
+    var resumeFilePath by remember { mutableStateOf("") }
     var resumeFileName by remember { mutableStateOf("") }
     var resumeFileMime by remember { mutableStateOf("") }
     var resumeFileMessage by remember { mutableStateOf("") }
@@ -133,13 +147,8 @@ fun HcoOnboardingScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
+            var localCopy: File? = null
             runCatching {
-                runCatching {
-                    context.contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                }
                 val cursor = context.contentResolver.query(
                     uri,
                     arrayOf(OpenableColumns.DISPLAY_NAME),
@@ -151,22 +160,49 @@ fun HcoOnboardingScreen(
                     if (it.moveToFirst()) it.getString(0) else null
                 } ?: "Resume document"
                 val mime = context.contentResolver.getType(uri).orEmpty()
-                val importedText = if (mime == "text/plain" || displayName.endsWith(".txt", true)) {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
-                        it.readText().take(100_000)
-                    }.orEmpty()
+                val extension = displayName.substringAfterLast('.', "").lowercase()
+                    .filter { it.isLetterOrDigit() }.take(8)
+                val resumeDirectory = File(context.filesDir, "resumes")
+                if (!resumeDirectory.exists() && !resumeDirectory.mkdirs()) {
+                    error("Could not create the private resume folder.")
+                }
+                val destination = File(
+                    resumeDirectory,
+                    "resume_${UUID.randomUUID()}" + if (extension.isBlank()) "" else ".$extension"
+                )
+                localCopy = destination
+                val source = context.contentResolver.openInputStream(uri)
+                    ?: error("The selected document could not be opened.")
+                var totalBytes = 0L
+                source.use { input ->
+                    destination.outputStream().use { output ->
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            totalBytes += count
+                            require(totalBytes <= 10L * 1024L * 1024L) {
+                                "Resume files must be 10 MB or smaller."
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                val importedText = if (mime == "text/plain" || extension == "txt") {
+                    destination.reader().use { it.readText().take(100_000) }
                 } else ""
-                resumeFileUri = uri.toString()
+                resumeFilePath = destination.absolutePath
                 resumeFileName = displayName
                 resumeFileMime = mime
                 if (importedText.isNotBlank()) resumeText = importedText
                 resumeFileMessage = if (importedText.isNotBlank()) {
                     "Text imported locally. Review it before using it."
                 } else {
-                    "File attached locally. PDF/DOCX text extraction and parsing will be added in the resume-import phase; review and complete the fields manually for now."
+                    "A private copy is saved in HCO. PDF/DOCX text extraction is not active yet; complete the resume fields manually for now."
                 }
             }.onFailure {
-                resumeFileMessage = "Could not read this file: ${it.message ?: "unsupported document"}"
+                localCopy?.delete()
+                resumeFileMessage = "Could not import this file: ${it.message ?: "unsupported document"}"
             }
         }
     }
@@ -269,7 +305,7 @@ fun HcoOnboardingScreen(
                         }
                         if (resumeFileMessage.isNotBlank()) Text(resumeFileMessage, color = TextMuted, fontSize = 10.sp)
                         HcoInput(resumeText, { resumeText = it }, "Paste / edit resume text (optional)", minLines = 5)
-                        Text("Your chosen file stays on this device as a private document reference. Text files can be imported directly; other formats remain attached for manual review.", color = TextMuted, fontSize = 10.sp)
+                        Text("HCO copies the selected document into private app storage. Text files are imported directly; PDF/DOCX files remain attached for manual review.", color = TextMuted, fontSize = 10.sp)
                     } else {
                         Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
                             Text(
@@ -305,7 +341,7 @@ fun HcoOnboardingScreen(
                             "skills" to skills.trim(),
                             "resume_choice" to resumeChoice,
                             "resume_text" to resumeText.trim(),
-                            "resume_file_uri" to resumeFileUri,
+                            "resume_file_path" to resumeFilePath,
                             "resume_file_name" to resumeFileName,
                             "resume_file_mime" to resumeFileMime
                         )
