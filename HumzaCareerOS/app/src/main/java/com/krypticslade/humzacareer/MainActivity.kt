@@ -203,6 +203,7 @@ private fun HumzaCareerApp(
     }
     val preferredLocation = prefs.getString("profile_location", "").orEmpty()
     val preferredEmployment = prefs.getString("profile_employment_type", "Internship") ?: "Internship"
+    val applyAssistantEnabled = prefs.getBoolean("auto_apply_enabled", false)
     val resumeProfileLines = remember(activeWorkspaceId, refreshTick) {
         val prefix = if (prefs.getString("resume_analytics_name", "").orEmpty().isNotBlank()) "resume_analytics_" else "resume_qa_"
         fun value(key: String, fallback: String = ""): String =
@@ -330,6 +331,7 @@ private fun HumzaCareerApp(
                     verifiedSkills = verifiedSkills,
                     preferredLocation = preferredLocation,
                     preferredEmployment = preferredEmployment,
+                    applyAssistantEnabled = applyAssistantEnabled,
                     onAdd = { opportunity ->
                         scope.launch(Dispatchers.IO) { database.insert(opportunity); withContext(Dispatchers.Main) { refreshTick++ } }
                     },
@@ -349,6 +351,7 @@ private fun HumzaCareerApp(
                     resumeFilePath = resumeFilePath,
                     resumeProfileLines = resumeProfileLines,
                     candidateName = profileName,
+                    applyAssistantEnabled = applyAssistantEnabled,
                     onStatus = { id, status -> scope.launch(Dispatchers.IO) { database.updateStatus(id, status); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onUpdate = { opportunity -> scope.launch(Dispatchers.IO) { database.update(opportunity); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onDelete = { id -> scope.launch(Dispatchers.IO) { database.delete(id); withContext(Dispatchers.Main) { refreshTick++ } } },
