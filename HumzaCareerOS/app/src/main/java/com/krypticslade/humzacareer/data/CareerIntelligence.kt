@@ -12,7 +12,7 @@ data class SalaryInsight(
 
 object CareerSalaryIntelligence {
     private val compensation = Regex(
-        """(?:₹|\bINR\b|\bRs\.?)\s*([\d,]+(?:\.\d+)?)(?:\s*(?:-|–|—|to)\s*([\d,]+(?:\.\d+)?))?""",
+        """(?:₹|\bINR\b|\bRs\.?)\s*([\d,]+(?:\.\d+)?)(?:\s*(?:-|–|—|to)\s*(?:₹|\bINR\b|\bRs\.?)?\s*([\d,]+(?:\.\d+)?))?""",
         RegexOption.IGNORE_CASE
     )
 
