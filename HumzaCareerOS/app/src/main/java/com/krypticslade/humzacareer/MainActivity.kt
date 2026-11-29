@@ -1232,7 +1232,8 @@ private fun PipelineScreen(
             resumeAvailable = resumeAvailable,
             resumeFilePath = resumeFilePath,
             resumeProfileLines = resumeProfileLines,
-            candidateName = candidateName
+            candidateName = candidateName,
+            applyAssistantEnabled = applyAssistantEnabled
         )
     }
 }
