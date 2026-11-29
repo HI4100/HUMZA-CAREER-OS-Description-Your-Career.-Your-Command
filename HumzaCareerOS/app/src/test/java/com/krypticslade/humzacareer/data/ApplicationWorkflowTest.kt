@@ -8,6 +8,29 @@ import org.junit.Test
 
 class ApplicationWorkflowTest {
     @Test
+    fun assistedPreparationIsLimitedToActiveApplicationStages() {
+        assertTrue(ApplicationWorkflow.canPrepare("Discovered"))
+        assertTrue(ApplicationWorkflow.canPrepare("Shortlisted"))
+        assertFalse(ApplicationWorkflow.canPrepare("Offer"))
+        assertFalse(ApplicationWorkflow.canPrepare("Rejected"))
+    }
+
+    @Test
+    fun externalApplyLinkMustBeHttpOrHttps() {
+        assertTrue(ApplicationWorkflow.canOpenOfficialApplyPage("https://example.com/apply"))
+        assertTrue(ApplicationWorkflow.canOpenOfficialApplyPage("http://example.com/apply"))
+        assertFalse(ApplicationWorkflow.canOpenOfficialApplyPage("javascript:alert(1)"))
+        assertFalse(ApplicationWorkflow.canOpenOfficialApplyPage(""))
+    }
+
+    @Test
+    fun approvalStageOnlyFollowsPreparation() {
+        assertTrue(ApplicationWorkflow.canMoveToApproval("Preparing"))
+        assertFalse(ApplicationWorkflow.canMoveToApproval("Discovered"))
+        assertFalse(ApplicationWorkflow.canMoveToApproval("Submitted"))
+    }
+
+    @Test
     fun submissionCannotBeConfirmedWithoutUserAcknowledgement() {
         assertFalse(ApplicationWorkflow.canConfirmSubmission("Preparing", false, "REF-123"))
     }
