@@ -48,7 +48,7 @@ object OpportunityIntelligence {
         val roleHits = normalizedRoles.count { preference ->
             preference.length >= 3 && (
                 listing.contains(preference) ||
-                    preference.split(Regex("\\s+")).filter { it.length > 2 }.any(listing::contains)
+                    preference.split(Regex("\\s+")).filter { it.length > 2 }.any { token -> listing.contains(token) }
                 )
         }.coerceAtMost(4)
         val skillHits = verifiedSkills.count { skill ->
