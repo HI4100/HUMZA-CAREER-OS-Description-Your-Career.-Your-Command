@@ -32,7 +32,8 @@ data class Youth4workApplyOutcome(
  * in the application UI before this class is called.
  */
 class Youth4workAccountRepository(context: Context, workspaceId: String) {
-    private val prefs = context.applicationContext.getSharedPreferences(
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(
         "hco_y4w_secure_" + hashWorkspace(workspaceId),
         Context.MODE_PRIVATE
     )
@@ -244,6 +245,34 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
                 updatedAt = System.currentTimeMillis()
             )
         }.distinctBy { it.url }
+    }
+
+    fun uploadResume(fileName: String, bytes: ByteArray): String {
+        check(isConnected) { "Connect your Youth4work account before uploading a resume." }
+        val cleanName = fileName.substringAfterLast('/').trim().take(180)
+        val extension = cleanName.substringAfterLast('.', "").lowercase()
+        require(extension in setOf("pdf", "doc", "docx", "txt")) {
+            "Youth4work accepts PDF, DOC, DOCX or TXT resumes."
+        }
+        require(bytes.isNotEmpty() && bytes.size <= 5 * 1024 * 1024) {
+            "Choose a resume file smaller than 5 MB."
+        }
+        val payload = JSONObject()
+            .put("file_name", cleanName)
+            .put("content_base64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+        val raw = authenticatedPost(
+            "/mcp/api/v1/tools/upload_resume",
+            payload.toString()
+        )
+        val response = unwrapToolResult(JSONObject(raw))
+        if (response.has("success") && !response.optBoolean("success")) {
+            throw IllegalStateException(
+                response.optString("message").ifBlank { "Youth4work did not confirm the resume upload." }
+            )
+        }
+        return response.optString("message").ifBlank {
+            "Youth4work accepted the resume upload request. Check your profile's CV section to confirm it is visible."
+        }
     }
 
     fun applyToJob(jobId: Int): Youth4workApplyOutcome {
