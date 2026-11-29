@@ -48,23 +48,36 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
 
     fun createAuthorizationUrl(): String {
         val stored = readSecureState()
+        val metadata = discoverOAuthMetadata()
         var clientId = stored.optString("client_id")
         if (clientId.isBlank()) {
-            val registration = JSONObject(postJson(
-                "https://mcp.youth4work.com/oauth/register",
+            val registrationEndpoint = metadata.optString("registration_endpoint")
+            require(registrationEndpoint.startsWith("https://")) {
+                "Youth4work's OAuth server does not publish a dynamic client-registration endpoint."
+            }
+            val client = JSONObject(postJson(
+                registrationEndpoint,
                 JSONObject()
                     .put("client_name", "Humza Career OS")
+                    .put("client_uri", "https://www.youth4work.com/")
                     .put("redirect_uris", JSONArray().put(REDIRECT_URI))
                     .put("grant_types", JSONArray().put("authorization_code").put("refresh_token"))
                     .put("response_types", JSONArray().put("code"))
                     .put("token_endpoint_auth_method", "none")
-                    .put("scope", "youth4work offline_access")
+                    .put("scope", DEFAULT_SCOPE)
                     .toString()
             ))
-            clientId = registration.optString("client_id")
-            require(clientId.isNotBlank()) { "Youth4work did not return an OAuth client ID." }
+            clientId = client.optString("client_id")
+            require(clientId.isNotBlank()) {
+                "Youth4work's OAuth registration did not return a client ID."
+            }
         }
 
+        val authorizationEndpoint = metadata.optString("authorization_endpoint")
+        val tokenEndpoint = metadata.optString("token_endpoint")
+        require(authorizationEndpoint.startsWith("https://") && tokenEndpoint.startsWith("https://")) {
+            "Youth4work's OAuth metadata did not contain secure authorization and token endpoints."
+        }
         val verifier = randomUrlSafe(32)
         val challenge = Base64.encodeToString(
             MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
@@ -73,18 +86,62 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
         val state = randomUrlSafe(24)
         val pending = JSONObject(stored.toString())
             .put("client_id", clientId)
+            .put("authorization_endpoint", authorizationEndpoint)
+            .put("token_endpoint", tokenEndpoint)
+            .put("scope", DEFAULT_SCOPE)
             .put("pending_verifier", verifier)
             .put("pending_state", state)
         writeSecureState(pending)
 
-        return "https://mcp.youth4work.com/authorize" +
+        return authorizationEndpoint +
             "?response_type=code" +
             "&client_id=" + enc(clientId) +
             "&redirect_uri=" + enc(REDIRECT_URI) +
-            "&scope=" + enc("youth4work offline_access") +
+            "&scope=" + enc(DEFAULT_SCOPE) +
             "&code_challenge=" + enc(challenge) +
             "&code_challenge_method=S256" +
             "&state=" + enc(state)
+    }
+
+    private fun discoverOAuthMetadata(): JSONObject {
+        val root = "https://mcp.youth4work.com"
+        val resourceCandidates = listOf(
+            "$root/.well-known/oauth-protected-resource/mcp",
+            "$root/.well-known/oauth-protected-resource"
+        )
+        var resourceMetadata: JSONObject? = null
+        var lastError: Exception? = null
+        for (candidate in resourceCandidates) {
+            try {
+                resourceMetadata = JSONObject(getJson(candidate))
+                break
+            } catch (error: Exception) {
+                lastError = error
+            }
+        }
+        val resource = resourceMetadata ?: throw IllegalStateException(
+            "Could not discover Youth4work's OAuth protected-resource metadata.",
+            lastError
+        )
+        val servers = resource.optJSONArray("authorization_servers")
+        val issuer = servers?.optString(0).orEmpty()
+            .ifBlank { resource.optString("issuer") }
+            .trimEnd('/')
+        require(issuer.startsWith("https://") && issuer.contains("youth4work.com")) {
+            "Youth4work returned an unexpected OAuth issuer. The connection was stopped."
+        }
+        val standardMetadata = issuer + "/.well-known/oauth-authorization-server"
+        return JSONObject(getJson(standardMetadata)).also { metadata ->
+            require(metadata.optString("issuer").trimEnd('/') == issuer) {
+                "The OAuth metadata issuer did not match the discovered Youth4work issuer."
+            }
+            require(metadata.optString("authorization_endpoint").startsWith("https://")) {
+                "The OAuth authorization endpoint is missing or not secure."
+            }
+            require(metadata.optString("token_endpoint").startsWith("https://")) {
+                "The OAuth token endpoint is missing or not secure."
+            }
+        }
     }
 
     fun completeAuthorizationCallback(callbackUrl: String): String {
@@ -114,8 +171,12 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
             "The sign-in request expired. Start the Youth4work connection again."
         }
 
+        val tokenEndpoint = stored.optString("token_endpoint")
+        require(tokenEndpoint.startsWith("https://") && tokenEndpoint.contains("youth4work.com")) {
+            "The Youth4work sign-in session is missing a trusted token endpoint. Start the connection again."
+        }
         val token = JSONObject(postForm(
-            "https://mcp.youth4work.com/oauth/token",
+            tokenEndpoint,
             linkedMapOf(
                 "grant_type" to "authorization_code",
                 "client_id" to clientId,
@@ -132,6 +193,7 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
         val user = token.optJSONObject("user")
         val finalState = JSONObject()
             .put("client_id", clientId)
+            .put("token_endpoint", tokenEndpoint)
             .put("access_token", access)
             .put("refresh_token", refresh)
             .put("expires_at", System.currentTimeMillis() + token.optLong("expires_in", 3600L) * 1000L)
@@ -236,8 +298,12 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
         require(refresh.isNotBlank() && clientId.isNotBlank()) {
             "The Youth4work connection expired. Connect the account again in Settings."
         }
+        val tokenEndpoint = state.optString("token_endpoint")
+        require(tokenEndpoint.startsWith("https://") && tokenEndpoint.contains("youth4work.com")) {
+            "The Youth4work connection is missing its token endpoint. Reconnect in Settings."
+        }
         val response = JSONObject(postForm(
-            "https://mcp.youth4work.com/oauth/token",
+            tokenEndpoint,
             linkedMapOf(
                 "grant_type" to "refresh_token",
                 "client_id" to clientId,
@@ -268,6 +334,29 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
             }
         }
         return root
+    }
+
+    private fun getJson(endpoint: String): String {
+        require(endpoint.startsWith("https://")) { "Only HTTPS provider endpoints are allowed." }
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12_000
+            readTimeout = 20_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "HCO-Android/3.0 OAuth metadata discovery")
+        }
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                throw IllegalStateException("OAuth metadata endpoint returned HTTP " + status)
+            }
+            require(response.length <= 512_000) { "OAuth metadata response exceeded the size limit." }
+            return response
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun postJson(endpoint: String, body: String, accessToken: String? = null): String {
@@ -393,5 +482,6 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
     private companion object {
         const val STATE_KEY = "encrypted_youth4work_oauth_state_v1"
         const val REDIRECT_URI = "hco://oauth.youth4work/callback"
+        const val DEFAULT_SCOPE = "youth4work offline_access"
     }
 }
