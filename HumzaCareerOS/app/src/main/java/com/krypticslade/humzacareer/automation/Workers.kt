@@ -30,12 +30,29 @@ class FollowUpWorker(context: Context, params: WorkerParameters) : Worker(contex
     override fun doWork(): Result = try {
         val today = LocalDate.now().toString()
         val workspaceId = com.krypticslade.humzacareer.data.WorkspaceManager(applicationContext).activeId()
-        val due = CareerDatabase(applicationContext, workspaceId).dueFollowUps(today)
-        if (due.isNotEmpty()) NotificationHelper.show(
-            applicationContext,
-            "Career follow-ups due",
-            "You have ${due.size} application follow-up(s) to review today."
-        )
+        val database = CareerDatabase(applicationContext, workspaceId)
+        val dueFollowUps = database.dueFollowUps(today)
+        val todayDate = LocalDate.now()
+        val deadlineHorizon = todayDate.plusDays(3)
+        val upcomingDeadlines = database.getAll().filter { item ->
+            if (item.deadline.isBlank() || item.status in listOf("Offer", "Rejected", "Withdrawn")) {
+                false
+            } else {
+                val deadline = runCatching { LocalDate.parse(item.deadline) }.getOrNull()
+                deadline != null && !deadline.isBefore(todayDate) && !deadline.isAfter(deadlineHorizon)
+            }
+        }
+        if (dueFollowUps.isNotEmpty() || upcomingDeadlines.isNotEmpty()) {
+            val parts = buildList {
+                if (dueFollowUps.isNotEmpty()) add(dueFollowUps.size.toString() + " application follow-up(s) due")
+                if (upcomingDeadlines.isNotEmpty()) add(upcomingDeadlines.size.toString() + " job deadline(s) within three days")
+            }
+            NotificationHelper.show(
+                applicationContext,
+                "Career actions need attention",
+                parts.joinToString(" · ")
+            )
+        }
         Result.success()
     } catch (_: Exception) {
         Result.retry()
