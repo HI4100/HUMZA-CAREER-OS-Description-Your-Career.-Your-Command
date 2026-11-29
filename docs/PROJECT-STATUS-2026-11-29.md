@@ -43,3 +43,14 @@ The earlier 1.1.0 build (versionCode 2) passed its recorded baseline CI with eig
 3. Test cloud sync, tombstones, token refresh, offline recovery and sign-out across two devices.
 4. Test Youth4work OAuth, granted scopes, resume upload, provider-native auto-apply toggle, one-job approval and history sync.
 5. Keep the build debug-signed until the owner safely configures a production signing key.
+
+
+## HCO Phase 4 — final hardening checkpoint
+
+- Separate `admin/` web console committed: login, admin allow-list gate, shared listings moderation, source registry, feed run dashboard and governance/privacy view.
+- HCO-MAIN Phase 4 schema applied: `hco_admin_members`, `hco_job_sources`, `hco_global_listings`, `hco_source_runs`, `hco_moderation_events`.
+- RLS hardening: admin membership is self-readable only; no client insert/update/delete privilege on admin allow-list; candidates can read only approved non-expired global listings; admins are allow-listed.
+- Supabase security and health advisors return no findings. Performance advisor reports unused indexes only (expected before production traffic).
+- Candidate Android source now imports approved global catalogue records into local discovery when the user is signed in; local discovery remains available if cloud fetch fails.
+- Platform capability matrix committed. Youth4work is the only currently implemented candidate-side direct-submit API; other providers use official handoff until they authorize candidate APIs.
+- Remaining release gates: new Android CI, admin static hosting, initial owner allow-list row, source ingestion worker and device/account acceptance.
