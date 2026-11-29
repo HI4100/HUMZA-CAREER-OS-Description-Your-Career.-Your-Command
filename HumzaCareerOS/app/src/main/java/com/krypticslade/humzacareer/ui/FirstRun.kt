@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -272,4 +273,39 @@ private fun HcoInput(
             unfocusedContainerColor = Panel
         )
     )
+}
+
+
+@Composable
+fun HcoWorkspaceUnlockScreen(
+    workspaceName: String,
+    onUnlock: (String) -> Boolean
+) {
+    var pin by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    Box(
+        Modifier.fillMaxSize().background(Ink).padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            BrandGlyph()
+            Text("WORKSPACE LOCKED", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.2.sp)
+            Text(workspaceName, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Enter this workspace's PIN to view its private career records.", color = TextMuted, fontSize = 12.sp)
+            HcoInput(pin, { pin = it.filter(Char::isDigit).take(12) }, "6–12 digit PIN", keyboard = KeyboardType.NumberPassword)
+            if (message.isNotBlank()) Text(message, color = RedSoft, fontSize = 11.sp)
+            Button(
+                onClick = {
+                    if (onUnlock(pin)) message = "" else message = "Incorrect PIN. Try again."
+                },
+                enabled = pin.length >= 6,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
+            ) { Text("Unlock workspace", fontWeight = FontWeight.Bold) }
+        }
+    }
 }
