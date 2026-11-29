@@ -74,20 +74,26 @@ HCO is an offline-first Android career workspace. A feature is not complete mere
 - Daily worker checks interviews due within 24 hours, follow-ups and job deadlines.
 - Multi-source public discovery from Youth4work, Jobicy, Remotive and Remote OK, plus saved Greenhouse, Lever and Ashby boards and user-configured RSS feeds.
 - Public-source attribution, original listing links, deduplication, profile match estimates, caching, four-page Youth4work results and periodic refresh.
-- Youth4work OAuth 2.1 authorization-code + PKCE account connection, encrypted tokens per workspace and token refresh.
+- Platform Connections & Permissions Centre with account-setup instructions for LinkedIn, Indeed India, Naukri, Internshala, Foundit and Wellfound, plus honest capability labels for candidate portals versus employer-side ATS APIs.
+- Youth4work OAuth 2.1 authorization-code + PKCE discovered from the provider's protected-resource metadata, dynamic client registration, encrypted tokens per workspace, token refresh and displayed granted scopes.
 - Explicitly approved one-job Youth4work application through the provider apply_job API; HCO records Submitted only when the provider confirms applied=true.
+- User-selected PDF, DOC, DOCX or TXT resume upload to the signed-in Youth4work profile after a separate confirmation; file size capped at 5 MB.
 - Sync of the signed-in user's Youth4work application history into the HCO pipeline with provider confirmation evidence.
+- Optional change to Youth4work's own native auto-apply setting after a second explicit confirmation; this is provider-controlled and separate from HCO's one-job approval flow.
 
 ### Capability boundaries and owner setup still required
 - "All jobs" cannot be guaranteed. HCO aggregates the supported public feeds and saved sources. Private portals, closed listings, login-only search and unsupported boards are excluded.
-- Direct submission is implemented only for the authorized Youth4work path. Other sources still use official employer pages, optional Autofill and user-confirmed submission evidence.
-- Youth4work apply is one job per action and requires a separate user confirmation; the provider documents a cap of 25 applications per rolling 24 hours.
-- Apply `supabase/migrations/20261129_hco_phase3_multiuser.sql` in the owner's Supabase SQL Editor.
+- HCO direct submission is implemented only for the authorized Youth4work path. Other candidate portals use official employer pages, optional Android Autofill and user-confirmed evidence. Employer ATS APIs for Greenhouse, Lever and Ashby need employer-issued integration access; a candidate portal login does not grant those keys.
+- LinkedIn Apply Connect is limited to approved partners and Indeed Apply is an employer/ATS integration, not an open candidate OAuth permission.
+- HCO's direct Youth4work apply is one job per action and requires a separate user confirmation; the provider documents a cap of 25 applications per rolling 24 hours.
+- The separate Youth4work native auto-apply setting may let the provider apply using its own profile matching, so HCO presents its own confirmation before enabling or disabling it. This does not grant access to other platforms.
+- Select the HCO-owned Supabase project; do not reuse the PTJ project or another app's database without owner confirmation.
+- Apply `supabase/migrations/20261129_hco_phase3_multiuser.sql` in the selected project's SQL Editor.
 - Add `HCO_SUPABASE_URL` and `HCO_SUPABASE_ANON_KEY` to ignored local.properties or the build environment. Use only the public anon/publishable key; never embed a service-role key.
 - Confirm Supabase email verification and password-reset settings.
 - Test RLS using two accounts: each must be unable to read, update or delete the other's data.
 - Test two-device sync, tombstones, concurrent edits, token refresh, offline recovery and sign-out.
-- Test Youth4work OAuth, job search, one approved application and provider-history sync using the owner's own account.
+- Test Youth4work OAuth, granted scopes, selected-resume upload, native auto-apply enable/disable, job search, one approved application and provider-history sync using the owner's own account.
 - Workspace export/recovery, encrypted full-device backup and account deletion/recovery are not completed.
 
 **Exit gate:** CI tests, Android Lint and APK assembly pass; SQL is applied by the owner; two-account RLS and two-device tests pass; provider OAuth/apply has been tested; no high-severity security issue remains.
