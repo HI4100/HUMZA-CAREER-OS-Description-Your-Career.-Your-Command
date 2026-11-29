@@ -314,6 +314,7 @@ private fun HumzaCareerApp(
                     resumeAvailable = resumeAvailable,
                     resumeFilePath = resumeFilePath,
                     resumeProfileLines = resumeProfileLines,
+                    candidateName = profileName,
                     onAdd = { opportunity ->
                         scope.launch(Dispatchers.IO) { database.insert(opportunity); withContext(Dispatchers.Main) { refreshTick++ } }
                     },
@@ -332,6 +333,7 @@ private fun HumzaCareerApp(
                     resumeAvailable = resumeAvailable,
                     resumeFilePath = resumeFilePath,
                     resumeProfileLines = resumeProfileLines,
+                    candidateName = profileName,
                     onStatus = { id, status -> scope.launch(Dispatchers.IO) { database.updateStatus(id, status); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onUpdate = { opportunity -> scope.launch(Dispatchers.IO) { database.update(opportunity); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onDelete = { id -> scope.launch(Dispatchers.IO) { database.delete(id); withContext(Dispatchers.Main) { refreshTick++ } } },
@@ -602,7 +604,7 @@ private fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("LOCAL-FIRST · PRIVATE BY DESIGN", fontSize = 9.sp, letterSpacing = 1.sp, color = TextMuted)
                     Spacer(Modifier.weight(1f))
-                    Text("v1.0.0", fontSize = 10.sp, color = TextMuted)
+                    Text("v1.3.0", fontSize = 12.sp, color = TextMuted)
                 }
             }
         }
@@ -1223,11 +1225,11 @@ private fun ResumeStudio(
     var profile by rememberSaveable { mutableStateOf("Data Analytics / BI") }
     val prefix = if (profile.startsWith("Data")) "resume_analytics_" else "resume_qa_"
     var name by remember(prefix) { mutableStateOf(prefs.getString(prefix + "name", prefs.getString("profile_name", "")) ?: "") }
-    var email by remember(prefix) { mutableStateOf(prefs.getString(prefix + "email", "") ?: "") }
-    var phone by remember(prefix) { mutableStateOf(prefs.getString(prefix + "phone", "") ?: "") }
+    var email by remember(prefix) { mutableStateOf(prefs.getString(prefix + "email", prefs.getString("profile_email", "")) ?: "") }
+    var phone by remember(prefix) { mutableStateOf(prefs.getString(prefix + "phone", prefs.getString("profile_phone", "")) ?: "") }
     var location by remember(prefix) { mutableStateOf(prefs.getString(prefix + "location", prefs.getString("profile_location", "")) ?: "") }
     var education by remember(prefix) { mutableStateOf(prefs.getString(prefix + "education", prefs.getString("profile_education", "")) ?: "") }
-    var summary by remember(prefix) { mutableStateOf(prefs.getString(prefix + "summary", prefs.getString("profile_experience", "")) ?: "") }
+    var summary by remember(prefix) { mutableStateOf(prefs.getString(prefix + "summary", prefs.getString("profile_summary", prefs.getString("profile_experience", ""))) ?: "") }
     var skills by remember(prefix) { mutableStateOf(prefs.getString(prefix + "skills", prefs.getString("profile_skills", "")) ?: "") }
     var projects by remember(prefix) { mutableStateOf(prefs.getString(prefix + "projects", "") ?: "") }
     var certifications by remember(prefix) { mutableStateOf(prefs.getString(prefix + "certifications", "") ?: "") }
@@ -1317,9 +1319,25 @@ private fun ResumeStudio(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
-                        listOf("name" to name, "email" to email, "phone" to phone, "location" to location, "education" to education, "summary" to summary, "skills" to skills, "projects" to projects, "certifications" to certifications, "source_text" to resumeSourceText).forEach { (key, value) -> onSave(prefix + key, value) }
-                        statusMessage = "${profile} profile saved on this device."
-                        onResumeReady()
+                        val hasResumeContent = name.isNotBlank() || email.isNotBlank() || phone.isNotBlank() ||
+                            education.isNotBlank() || summary.isNotBlank() || skills.isNotBlank() || projects.isNotBlank()
+                        if (!hasResumeContent) {
+                            statusMessage = "Add at least one meaningful resume section before saving."
+                        } else {
+                            listOf("name" to name, "email" to email, "phone" to phone, "location" to location, "education" to education, "summary" to summary, "skills" to skills, "projects" to projects, "certifications" to certifications, "source_text" to resumeSourceText).forEach { (key, value) -> onSave(prefix + key, value) }
+                            listOf(
+                                "profile_name" to name,
+                                "profile_email" to email,
+                                "profile_phone" to phone,
+                                "profile_location" to location,
+                                "profile_education" to education,
+                                "profile_summary" to summary,
+                                "profile_experience" to summary,
+                                "profile_skills" to skills
+                            ).forEach { (key, value) -> onSave(key, value) }
+                            statusMessage = "${profile} profile saved on this device."
+                            onResumeReady()
+                        }
                     }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(12.dp)) {
                         Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(5.dp)); Text("Save profile", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
@@ -1497,7 +1515,9 @@ private fun SettingsScreen(
     opportunities: List<Opportunity>,
     secretStore: SecretStore,
     themeLight: Boolean,
+    textScale: Float,
     onThemeChange: (Boolean) -> Unit,
+    onTextScaleChange: (Float) -> Unit,
     workspaceManager: WorkspaceManager,
     currentWorkspaceId: String,
     onWorkspaceSwitch: (String) -> Unit,
@@ -1573,11 +1593,25 @@ private fun SettingsScreen(
                 }
             }
             item {
-                SettingsSection("AUTO-APPLY WORKFLOW", "Your saved job-platform preferences", Icons.Filled.AutoAwesome) {
+                SettingsSection("TEXT SIZE", "Choose a comfortable reading size across HCO", Icons.Filled.AutoAwesome) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1.0f to "Normal", 1.15f to "Large", 1.3f to "Extra large").forEach { (scale, label) ->
+                            FilterChip(
+                                selected = kotlin.math.abs(textScale - scale) < 0.02f,
+                                onClick = { onTextScaleChange(scale) },
+                                label = { Text(label, fontSize = 13.sp) }
+                            )
+                        }
+                    }
+                    Text("Large text also increases the size of controls and labels. System accessibility text settings remain respected.", color = TextMuted, fontSize = 12.sp)
+                }
+            }
+            item {
+                SettingsSection("APPLY ASSISTANT", "Prepare and track your applications", Icons.Filled.AutoAwesome) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Workflow preference", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (autoApplyEnabled) "Enabled · awaiting supported connections" else "Paused", color = TextMuted, fontSize = 10.sp)
+                            Text("Enable Apply Assistant", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (autoApplyEnabled) "Enabled · ready for assisted applications" else "Paused", color = TextMuted, fontSize = 12.sp)
                         }
                         Switch(
                             checked = autoApplyEnabled,
@@ -1590,14 +1624,14 @@ private fun SettingsScreen(
                     Text(
                         "Selected sources: " + if (autoApplyPlatforms.isEmpty()) "None" else autoApplyPlatforms.sorted().joinToString(", "),
                         color = TextMuted,
-                        fontSize = 10.sp,
-                        lineHeight = 15.sp
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
                     )
                     Text(
-                        "Platform accounts are not connected by selecting them. HCO will only submit through a supported, authorized connection and with your approval. Otherwise it prepares the application and opens the official apply page.",
+                        "Selecting a portal does not connect an account. This release prepares your resume and opens the official apply link; you complete the external form and confirm the real submission in HCO. Direct portal submission requires partner access that is not configured.",
                         color = TextMuted,
-                        fontSize = 9.sp,
-                        lineHeight = 14.sp
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp
                     )
                 }
             }
@@ -1755,7 +1789,7 @@ private fun SettingsScreen(
                         }
                     }
                     Text("Made by Humza Warsi (Kryptic Slade) ✨✨", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Version 1.2.0 · Android · Private local workspaces", color = TextMuted, fontSize = 10.sp)
+                    Text("Version 1.3.0 · Android · Private local workspaces", color = TextMuted, fontSize = 12.sp)
                 }
             }
             if (message.isNotBlank()) item { Text(message, color = Emerald, fontSize = 10.sp) }
