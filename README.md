@@ -12,7 +12,7 @@ HUMZA CAREER OS (HCO) is a native Android, offline-first career workspace. This 
 3. Select **HUMZA CAREER OS - Android APK**.
 4. Choose **Run workflow** on the `main` branch.
 
-Changes to the source archive fragments or the workflow also trigger a build automatically. GitHub-hosted runners perform the Android build; no local PC or Android SDK is required.
+Changes to files under `HumzaCareerOS/` or the parent build workflow trigger a build automatically. The source archive fragments remain a preserved recovery copy. GitHub-hosted runners perform the Android build; no local PC or Android SDK is required.
 
 ## Source archive
 
