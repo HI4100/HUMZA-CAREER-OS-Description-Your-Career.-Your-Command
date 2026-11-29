@@ -1,9 +1,9 @@
-HUMZA CAREER OS — HCO 3.0 FEATURE STATUS
+HUMZA CAREER OS — HCO 4.0 FEATURE STATUS
 ========================================
 
 RELEASE LANE
 - Branch: release/3.0-security-multiuser
-- App version target: 3.0.0 (versionCode 5)
+- App version target: 4.0.0 (release version bump pending final build)
 - Status: Phase 3 source implemented; HCO-MAIN backend provisioned, schema/RLS verified and CI passed. Owner/device acceptance remains.
 
 IMPLEMENTED IN SOURCE — VERIFY WITH CURRENT CI
@@ -23,7 +23,7 @@ IMPLEMENTED IN SOURCE — VERIFY WITH CURRENT CI
 - Supabase email/password sign-up/sign-in, password reset request, sign-out and access-token refresh.
 - Workspace-specific AES-GCM encrypted Supabase refresh tokens protected by Android Keystore.
 - Optional Supabase sync for job/application and interview records, stable cross-device IDs, timestamp-based merge and soft-delete tombstones.
-- HCO-MAIN Supabase project provisioned in ap-south-1; migration applied, both cloud tables created with RLS enabled, per-user ownership policies and no anonymous table grants. Security advisor returned no findings.
+- HCO-MAIN Supabase project provisioned in ap-south-1; candidate tables have per-user RLS. Phase 4 admin tables, source registry, global listing catalogue, feed-run telemetry and moderation audit are live. Admin allow-list has no client insert/update/delete privileges; no security or health advisor findings.
 - Network-aware periodic cloud sync for configured signed-in workspaces.
 - Original resume files and extracted resume text remain local; they are not included in cloud sync.
 - Earlier Phase 2 resume intelligence, stipend parsing, company caution signals, pasted-message classification, Career Studio analytics, Android Autofill and AI coaching remain in the source.
@@ -38,7 +38,7 @@ LIMITED / EXTERNAL SETUP REQUIRED
 - Youth4work OAuth registration/redirect URI, listing schema and apply responses still require real-device testing against the user's account.
 - HCO-MAIN's project URL and public publishable key are configured as Android build defaults; local overrides remain supported. Never embed a secret/service-role key.
 - Two-account RLS isolation, email confirmation and two-device sync have not yet been independently accepted.
-- Cloud sync includes CRM and interview records only; raw resumes and extracted resume text remain on-device.
+- Cloud sync includes CRM and interview records only; raw resumes and extracted resume text remain on-device. Candidate app imports only admin-approved shared public catalogue listings when signed in.
 - Concurrent edits use timestamp-based reconciliation; multi-device conflict behavior needs real-world tests.
 - Interview reminder worker runs once a day and alerts for events in the next 24 hours; it is not a minute-accurate alarm.
 - Workspace export/deletion/recovery and full encrypted backup/restore are not implemented.
@@ -50,7 +50,7 @@ LIMITED / EXTERNAL SETUP REQUIRED
 - CI artifact is debug-signed; production signing requires the owner's local release keystore.
 
 NOT YET IMPLEMENTED
-- Universal crawling, every employer source or universal auto-apply.
+- Universal crawling, every employer source or universal auto-apply. See docs/PLATFORM-CAPABILITY-MATRIX.md for platform-by-platform access and apply capabilities.
 - Direct submission for LinkedIn, Indeed, Naukri, Internshala or arbitrary company portals.
 - Automated submission of forms on unsupported third-party portals.
 - CAPTCHA, login or anti-bot bypass (not planned).
@@ -58,9 +58,9 @@ NOT YET IMPLEMENTED
 - Independent external legal-entity / recruiter verification.
 - Foreign-currency conversion and full offer/payment ledger.
 - Commercial ATS score or guaranteed ATS optimization.
-- Server-side resume storage, admin console, team-sharing or delegated access.
+- Server-side resume storage, team-sharing or delegated access. Separate admin console source is committed; static hosting and first admin provisioning remain owner-controlled.
 - Encrypted workspace export, full cloud backup and account-deletion/recovery workflows.
-- Production signed store bundle and physical-device release acceptance.
+- Production signed store bundle, admin console hosting, first owner provisioning and physical-device release acceptance.
 
 DO NOT CLAIM
 - Do not claim HCO sees every job on the internet.
