@@ -13,7 +13,7 @@ A native Android career command center with resume-first onboarding, job discove
 - Android: min API 26, compile / target SDK 35
 - Source: HumzaCareerOS/
 
-This is the current development release lane. Do not treat the branch as release-ready until its latest GitHub Actions run passes and the physical-device smoke test is recorded.
+Phase 3 CI run #131 passed (35 unit tests, Android Lint, APK verification and artifact upload). HCO-MAIN is provisioned with per-user RLS and no anonymous table access. Physical-device smoke testing and live account/provider acceptance remain before public release.
 
 ## What HCO 3.0 includes in source
 
