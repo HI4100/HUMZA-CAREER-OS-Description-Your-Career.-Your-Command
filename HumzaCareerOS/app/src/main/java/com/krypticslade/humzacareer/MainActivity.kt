@@ -235,6 +235,9 @@ private fun HumzaCareerApp(
     fun reload() {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
+                // Pull the shared catalogue only when this workspace has a signed-in HCO account.
+                // Failure is non-fatal: locally discovered jobs remain available offline.
+                runCatching { accountRepository.importApprovedPublicListings(database) }
                 val rows = database.getAll()
                 Triple(rows, database.stats(rows), database.recentActivity(20)) to database.getInterviews()
             }
