@@ -61,6 +61,15 @@ object GlobalJobSourceClient {
             errors += "Remote OK: " + (it.message ?: "unavailable")
         }
 
+        runCatching {
+            fetchYouth4work(context, roles, skills, preferredLocation)
+        }.onSuccess {
+            jobs += it
+            counts["Youth4work"] = it.size
+        }.onFailure {
+            errors += "Youth4work: " + (it.message ?: "unavailable")
+        }
+
         return GlobalJobDiscoveryResult(
             jobs = jobs.distinctBy { it.url }.take(600).sortedByDescending { it.matchScore },
             sourceCounts = counts,
@@ -180,6 +189,117 @@ object GlobalJobSourceClient {
                 item.optString("description") + " " + tags,
                 "Remote OK public job feed", roles, skills, preferredLocation
             )
+        }
+    }
+
+    internal fun fetchYouth4work(
+        context: Context,
+        roles: List<String>,
+        skills: List<String>,
+        preferredLocation: String
+    ): List<Opportunity> {
+        val terms = (roles + skills + listOf("internship"))
+            .map { it.trim().take(80) }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(3)
+            .ifEmpty { listOf("internship") }
+        val city = preferredLocation.trim().takeIf {
+            it.isNotBlank() && !it.contains("remote", true) &&
+                !it.contains("india", true) && !it.contains("/")
+        }?.substringBefore(",")?.trim().orEmpty()
+        val cacheDir = File(context.cacheDir, "hco-youth4work")
+        if (!cacheDir.exists()) cacheDir.mkdirs()
+        val ttl = 30L * 60L * 1000L
+        val types = listOf("internship", "full-time", "part-time", "work-from-home")
+        val discovered = mutableListOf<Opportunity>()
+
+        terms.forEach { term ->
+            types.forEach { type ->
+                val request = JSONObject()
+                    .put("query", term)
+                    .put("type", type)
+                    .put("page", 1)
+                if (city.isNotBlank()) request.put("city", city)
+                val cacheKey = (term + "|" + type + "|" + city)
+                    .hashCode().toUInt().toString(16)
+                val cache = File(cacheDir, cacheKey + ".json")
+                val raw = if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < ttl) {
+                    cache.readText(Charsets.UTF_8)
+                } else {
+                    val fresh = postJson(
+                        "https://mcp.youth4work.com/api/v1/public/tools/search_jobs",
+                        request.toString()
+                    )
+                    require(fresh.length <= 4_000_000) { "Youth4work response exceeded the safety limit." }
+                    cache.writeText(fresh, Charsets.UTF_8)
+                    fresh
+                }
+                val result = JSONObject(raw)
+                val rows = result.optJSONArray("results") ?: JSONArray()
+                for (index in 0 until rows.length()) {
+                    val item = rows.optJSONObject(index) ?: continue
+                    val id = item.optString("id").trim()
+                    val title = item.optString("title").trim()
+                    val company = item.optString("company").trim()
+                    val url = item.optString("url").trim()
+                    if (id.isBlank() || title.isBlank() || company.isBlank() || !url.startsWith("https://")) continue
+                    val posted = item.optString("posted")
+                    val category = item.optString("type").ifBlank { type }
+                    val experience = item.optString("experienceYears")
+                    val listedSkills = item.optString("skills")
+                    val salary = item.optString("salaryLakhsPerYear").takeIf { it.isNotBlank() }
+                        ?.let { "₹" + it + " LPA" } ?: "Not disclosed"
+                    val details = buildString {
+                        append("Youth4work job ID: ")
+                        append(id)
+                        append(" · Type: ")
+                        append(category)
+                        if (experience.isNotBlank()) append(" · Experience: " + experience + " year(s)")
+                        if (posted.isNotBlank()) append(" · Posted: " + posted)
+                        if (listedSkills.isNotBlank()) append(" · Skills: " + listedSkills)
+                    }
+                    val risk = OpportunityIntelligence.assessRisk(details, salary)
+                    discovered += Opportunity(
+                        company = company.take(160),
+                        role = title.take(240),
+                        location = item.optString("city").ifBlank { "India" }.take(200),
+                        stipend = salary,
+                        duration = category,
+                        source = "Youth4work",
+                        url = url,
+                        description = details,
+                        matchScore = OpportunityIntelligence.estimateMatch(
+                            title, details, item.optString("city"), roles, skills, preferredLocation
+                        ),
+                        riskLevel = risk.first,
+                        riskNotes = risk.second
+                    )
+                }
+            }
+        }
+        return discovered.distinctBy { it.url }
+    }
+
+    private fun postJson(endpoint: String, body: String): String {
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 12_000
+            readTimeout = 25_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("User-Agent", "HCO-Android/3.0 public job discovery")
+        }
+        try {
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) throw IllegalStateException("Youth4work returned HTTP " + status)
+            return response
+        } finally {
+            connection.disconnect()
         }
     }
 
