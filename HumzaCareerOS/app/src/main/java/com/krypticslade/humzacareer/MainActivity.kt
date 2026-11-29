@@ -70,6 +70,7 @@ import com.krypticslade.humzacareer.data.ApplicationStatus
 import com.krypticslade.humzacareer.data.CareerDatabase
 import com.krypticslade.humzacareer.data.CareerStats
 import com.krypticslade.humzacareer.data.Opportunity
+import com.krypticslade.humzacareer.data.OpportunityIntelligence
 import com.krypticslade.humzacareer.security.SecretStore
 import com.krypticslade.humzacareer.ui.*
 import kotlinx.coroutines.Dispatchers
@@ -275,26 +276,6 @@ private fun portalSearchUrl(portal: String, query: String): String {
         "Unstop" -> "https://unstop.com/internships"
         "Cutshort" -> "https://cutshort.io/jobs"
         else -> "https://www.google.com/search?q=$q+internship+India"
-    }
-}
-
-private fun estimateMatch(role: String, description: String, location: String): Int {
-    val text = "$role $description".lowercase(Locale.ROOT)
-    val targetTerms = listOf("data analyst", "business intelligence", "power bi", "sql", "excel", "qa", "quality assurance", "software testing", "data quality", "python", "ai operations", "business analyst")
-    val rolePoints = targetTerms.count { text.contains(it) }.coerceAtMost(6) * 9
-    val locationPoints = if (location.contains("mumbai", true) || location.contains("remote", true) || location.contains("india", true)) 20 else 8
-    val internshipPoints = if (text.contains("intern")) 18 else 5
-    return (rolePoints + locationPoints + internshipPoints + 8).coerceIn(10, 95)
-}
-
-private fun assessRisk(description: String, stipend: String): Pair<String, String> {
-    val text = "$description $stipend".lowercase(Locale.ROOT)
-    val redFlags = listOf("registration fee", "pay to apply", "upfront payment", "training fee", "security deposit", "refundable deposit", "joining fee")
-    val hits = redFlags.filter { text.contains(it) }
-    return if (hits.isNotEmpty()) {
-        "High risk" to "Possible payment-related warning language: ${hits.joinToString()}. Do not pay before independently verifying the employer and terms."
-    } else {
-        "Not verified" to "No automated check can prove this opportunity is genuine. Verify the company, recruiter, domain, terms and stipend independently."
     }
 }
 
@@ -678,13 +659,13 @@ private fun AddOpportunityDialog(initialSharedText: String, onDismiss: () -> Uni
                 if (company.isBlank() || role.isBlank()) error = "Company and role are required."
                 else if (url.isNotBlank() && !url.startsWith("https://") && !url.startsWith("http://")) error = "Enter a valid http(s) URL."
                 else {
-                    val risk = assessRisk(description, stipend)
+                    val risk = OpportunityIntelligence.assessRisk(description, stipend)
                     onSave(
                         Opportunity(
                             company = company.trim(), role = role.trim(), location = location.ifBlank { "Not specified" },
                             stipend = stipend.ifBlank { "Not disclosed" }, duration = duration.ifBlank { "Not specified" },
                             source = source.ifBlank { "Manual" }, url = url.trim(), description = description.trim(), deadline = deadline.trim(),
-                            matchScore = estimateMatch(role, description, location), riskLevel = risk.first, riskNotes = risk.second
+                            matchScore = OpportunityIntelligence.estimateMatch(role, description, location), riskLevel = risk.first, riskNotes = risk.second
                         )
                     )
                 }
@@ -749,8 +730,8 @@ private fun OpportunityDetailDialog(
                     DarkField(editDeadline, { editDeadline = it }, "Deadline (YYYY-MM-DD)")
                     DarkField(editDescription, { editDescription = it }, "Description", minLines = 3)
                     Button(onClick = {
-                        val risk = assessRisk(editDescription, editStipend)
-                        onUpdate(opportunity.copy(company = editCompany.trim(), role = editRole.trim(), location = editLocation.trim(), stipend = editStipend.trim(), duration = editDuration.trim(), url = editUrl.trim(), deadline = editDeadline.trim(), description = editDescription.trim(), matchScore = estimateMatch(editRole, editDescription, editLocation), riskLevel = risk.first, riskNotes = risk.second))
+                        val risk = OpportunityIntelligence.assessRisk(editDescription, editStipend)
+                        onUpdate(opportunity.copy(company = editCompany.trim(), role = editRole.trim(), location = editLocation.trim(), stipend = editStipend.trim(), duration = editDuration.trim(), url = editUrl.trim(), deadline = editDeadline.trim(), description = editDescription.trim(), matchScore = OpportunityIntelligence.estimateMatch(editRole, editDescription, editLocation), riskLevel = risk.first, riskNotes = risk.second))
                         editing = false
                         onDismiss()
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald), shape = RoundedCornerShape(10.dp)) { Text("Save listing changes", fontSize = 11.sp) }

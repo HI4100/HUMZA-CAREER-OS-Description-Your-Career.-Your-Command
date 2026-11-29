@@ -9,8 +9,8 @@ COMPLETE IN CURRENT BASELINE
 - Manual opportunity entry and editing.
 - Android text-sharing intent for job links/descriptions.
 - Portal launchers for selected job platforms.
-- Rule-based relevance scoring.
-- Conservative payment-language risk flags.
+- Rule-based relevance scoring, extracted into a testable domain component.
+- Conservative payment-language risk flags, explicitly not employer verification.
 - Two resume content profiles and local PDF export.
 - Optional OpenAI-compatible AI endpoint configured by user.
 - Encrypted local AI key storage through Android Keystore.
@@ -18,7 +18,8 @@ COMPLETE IN CURRENT BASELINE
 - Optional public RSS/Atom feed import.
 - WorkManager scheduled tasks and local follow-up notifications.
 - CSV export.
-- Phone-only GitHub Actions build workflow.
+- Phone-only GitHub Actions build workflow with source integrity verification, JUnit, lint, APK signature verification and artifact packaging.
+- Unit tests for match-score range/order, payment-language warnings, status classification and conservative model defaults.
 
 PARTIAL / LIMITED
 - Job discovery: manual, portal handoff and permitted public feeds; not universal crawling.

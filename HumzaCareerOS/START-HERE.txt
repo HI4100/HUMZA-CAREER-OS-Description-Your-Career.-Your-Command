@@ -1,24 +1,31 @@
 HUMZA CAREER OS — ANDROID PROJECT
 =================================
 
-1. Extract this folder somewhere short, for example C:\Projects\HumzaCareerOS.
-2. Open the extracted HumzaCareerOS folder in Android Studio.
-3. Use JDK 17 and install Android SDK Platform 35 + Build-Tools 35.0.0.
-4. Let Gradle sync finish (first sync needs internet).
-5. Run BUILD-APK.bat from Windows, or use Android Studio: Build > Build APK(s).
-6. Find the debug APK here:
-   app\build\outputs\apk\debug\app-debug.apk
-7. Install it on your Android phone.
+PHONE-FIRST BUILD (RECOMMENDED)
+1. Open the private repository in GitHub Mobile:
+   https://github.com/HI4100/HUMZA-CAREER-OS-Description-Your-Career.-Your-Command
+2. Open Actions.
+3. Select "HUMZA CAREER OS - Android APK".
+4. Tap "Run workflow" on the main branch.
+5. After a green Success result, download the run artifact.
+6. Extract the artifact and install HUMZA-CAREER-OS.apk on Android.
 
-This package contains the complete Android source project and build instructions.
-It does NOT contain a compiled APK because the creation environment did not have
-an Android SDK/Gradle installation or network access to download the build tools.
+No PC, Android Studio, local Android SDK, ADB or Termux is required for this cloud build.
 
-App name: HUMZA CAREER OS
+OPTIONAL DESKTOP DEVELOPMENT
+The Kotlin / Jetpack Compose source is in this folder. A desktop developer can open
+this folder in Android Studio with JDK 17 and Android SDK Platform 35 installed.
+The hosted workflow uses its own provisioned Gradle 8.13 and does not depend on a
+local Android SDK or a developer's PC.
+
+APP DETAILS
+Name: HUMZA CAREER OS
 Package: com.krypticslade.humzacareer
+Version: 1.1.0 (versionCode 2)
 Minimum Android: 8.0 (API 26)
 Build JDK: 17
 
-Important: Job portals open in their official app/browser. The app does not bypass
-CAPTCHAs or submit applications without your confirmation. Optional AI requires
-your own HTTPS-compatible API endpoint, model and API key.
+IMPORTANT
+The current app is a single local workspace. It does not universally scrape job
+portals or submit applications without the user's explicit confirmation. Optional
+AI requires the user's own compatible HTTPS endpoint, model and API key.

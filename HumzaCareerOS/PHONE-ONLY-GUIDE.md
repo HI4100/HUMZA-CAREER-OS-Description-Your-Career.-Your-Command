@@ -1,27 +1,36 @@
 # Phone-only APK delivery
 
-HUMZA CAREER OS can be built from an Android phone using GitHub Actions. This repository does not require Android Studio on the phone.
+HUMZA CAREER OS is managed in this private GitHub repository:
 
-## One-time repository setup
+https://github.com/HI4100/HUMZA-CAREER-OS-Description-Your-Career.-Your-Command
 
-1. Create a **new private GitHub repository** named `HUMZA-CAREER-OS` at <https://github.com/new> and initialize it with a README.
-2. Upload the project source files to the repository. The easiest bootstrap method is to upload the supplied `HUMZA-CAREER-OS-ANDROID-SOURCE.zip` to the repository root and add the workflow file at `.github/workflows/android-apk.yml` from the separate `GITHUB-BOOTSTRAP` bundle.
-3. Open **Actions**, enable workflows if asked, choose **HUMZA CAREER OS - Android APK**, and tap **Run workflow**.
-4. When the run succeeds, open its **Artifacts** section and download `HUMZA-CAREER-OS-Android-<run number>`.
-5. Extract the downloaded artifact and install `HUMZA-CAREER-OS.apk`. Android may ask you to allow installation from the browser or file manager used for the download.
+You do not need Android Studio, a PC, Android SDK, ADB or Termux to trigger a cloud build.
+
+## Build from GitHub Mobile
+
+1. Open the repository above in GitHub Mobile.
+2. Open the **Actions** tab.
+3. Select **HUMZA CAREER OS - Android APK**.
+4. Tap **Run workflow** and keep the branch set to `main`.
+5. Wait until the run shows a green **Success** result.
+6. Open that run's **Artifacts** section and download `HUMZA-CAREER-OS-Android-<run number>`.
+7. Extract the artifact with the phone's Files app and tap `HUMZA-CAREER-OS.apk` to install it.
+8. If Android asks, allow the browser or Files app to install apps from that source, then return to the installer.
+
+The build workflow reconstructs and verifies the original source archive, then builds from the editable `HumzaCareerOS/` source folder. Changes in that folder or the parent build workflow trigger a new run automatically.
 
 ## Build details
 
-The workflow uses JDK 17, Android SDK Platform 35, Build Tools 35.0.0 and Gradle 8.13, then runs unit tests, Android lint and `assembleDebug`. It verifies the APK signature and records package ID, version, source commit and SHA-256 in the build report.
+The workflow uses JDK 17, Android SDK Platform 35, Build Tools 35.0.0 and Gradle 8.13. It runs JUnit tests, Android Lint and `assembleDebug`, verifies the APK signature, and uploads the APK, source archives, report and quality outputs. Artifact retention is seven days.
 
 ## Updates and signing
 
-The uploaded CI artifact is a debug APK. Debug signing is suitable for initial testing but must not be treated as a persistent release identity between clean runners. For stable update installs, configure a persistent release signing key through encrypted GitHub Secrets before building release APKs. Never upload the keystore or passwords into the repository. Export the local database before uninstalling or changing application signing identity.
+The current APK is debug-signed. Debug signing is suitable for initial testing but is not a persistent release identity across clean runners. Stable release updates require a persistent keystore that the owner creates and safely backs up, with signing values stored only in GitHub encrypted secrets. Never upload a keystore or password to the repository or chat.
 
 ## Important limitations
 
-- This workflow compiles the code that is currently present. It does not implement the full future roadmap automatically.
-- The current app baseline is local-first and single-workspace. Full multi-user isolation is not yet implemented.
-- Current job-source support includes portal handoff, manual entry, Android text sharing and optional public RSS/Atom feeds. There is no universal job-board scraper or universal direct auto-apply integration.
-- Final application submission must be permitted by the target platform and explicitly authorized by the user.
-- Cloud builds require GitHub Actions to be available on the repository. Usage limits and billing policies can change; configure spending limits and check the account's included allowance.
+- The current app is single-workspace and local-first. Five-user isolation and cloud sync are not implemented.
+- Job support includes manual entry, portal handoff, Android text sharing and optional permitted public RSS/Atom feeds. There is no universal job-board scraper or universal auto-apply integration.
+- The optional AI endpoint is configured by the user and may have provider charges.
+- Export important data before uninstalling or changing devices.
+- GitHub Actions usage and artifact retention are subject to account plan limits. No billing changes or paid infrastructure are configured by this project.

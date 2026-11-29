@@ -31,23 +31,11 @@ See [`FEATURE-STATUS-MASTER.txt`](FEATURE-STATUS-MASTER.txt) for a strict invent
 
 ## Phone-only build
 
-The project includes a GitHub Actions workflow at `.github/workflows/android-apk.yml`.
+The private parent repository owns the active GitHub Actions workflow at `../.github/workflows/android-apk.yml`. From GitHub Mobile, open the parent repository's **Actions** tab, select **HUMZA CAREER OS - Android APK**, and tap **Run workflow** on `main`. After the run succeeds, download the artifact and install `HUMZA-CAREER-OS.apk` from the extracted ZIP.
 
-The workflow uses GitHub-hosted runners to install JDK 17, Android SDK Platform 35, Build Tools 35.0.0 and Gradle 8.13, then runs unit tests, Android lint and `assembleDebug`. It verifies the generated APK and uploads the APK, source archive and build report as a seven-day artifact.
+The canonical Android source is browsable in this folder (`HumzaCareerOS/` in the parent repository). The parent workflow preserves and verifies the original source archive, applies the documented API compatibility fixes, then builds from this editable source tree on subsequent runs. You do not need to create another repository or upload source files manually.
 
-**No Android Studio, PC, local SDK, ADB or Termux is required to compile the project.** The user does need a GitHub account and a new repository where Actions are enabled.
-
-### Quick setup from an Android phone
-
-1. Create a new **private** repository named `HUMZA-CAREER-OS` at <https://github.com/new>. Initialize it with a README.
-2. Upload this project to the repository, including the `.github/workflows/android-apk.yml` file.
-3. Open the repository's **Actions** tab, select **HUMZA CAREER OS - Android APK**, and tap **Run workflow**.
-4. When the workflow succeeds, open its artifact and download the APK bundle to the phone.
-5. Extract the artifact and install `HUMZA-CAREER-OS.apk`. Android may ask permission to install apps from the browser or file manager.
-
-For the easiest two-file bootstrap method, use the separate `HCO-GITHUB-BOOTSTRAP.zip` supplied with this release. It contains the project source ZIP plus a workflow designed to unpack that source archive in GitHub Actions. Upload the source ZIP to the repository root and place its workflow file at `.github/workflows/android-apk.yml`.
-
-See [`PHONE-ONLY-GUIDE.md`](PHONE-ONLY-GUIDE.md) for the full procedure.
+See [`PHONE-ONLY-GUIDE.md`](PHONE-ONLY-GUIDE.md) for the install flow and [`docs/TEST-CHECKLIST.md`](docs/TEST-CHECKLIST.md) for validation.
 
 ## Build configuration
 

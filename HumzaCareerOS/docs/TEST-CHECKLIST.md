@@ -1,8 +1,20 @@
-# Device QA checklist for the first Android Studio build
+# HUMZA CAREER OS — automated and device QA checklist
 
-- [ ] Gradle sync completes with JDK 17 and Android SDK Platform 35.
-- [ ] Debug APK builds and installs on an Android 8.0+ device.
-- [ ] Dashboard opens without a crash.
+## Automated regression tests
+
+The `testDebugUnitTest` task includes JUnit coverage for:
+- Match-score range and relevant-vs-unrelated opportunities.
+- Payment-related warning language and the explicit "Not verified" fallback.
+- Application status catalog uniqueness and submitted-stage classification.
+- Conservative defaults for new opportunity records.
+
+Every cloud build also runs Android Lint and assembles the debug APK. The workflow verifies the APK signature and uploads reports with the artifact.
+
+## Manual Android device checks
+
+- [ ] Install the debug APK on an Android 8.0+ device.
+- [ ] App opens without a crash.
+- [ ] Dashboard renders and bottom navigation switches between screens.
 - [ ] Add a test opportunity; close and reopen the app; confirm it persists.
 - [ ] Search the opportunity by company and role.
 - [ ] Share a job URL from a browser to HUMZA CAREER OS; verify that the add form pre-fills the shared link/text.
