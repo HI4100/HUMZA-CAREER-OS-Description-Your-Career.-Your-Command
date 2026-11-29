@@ -303,6 +303,13 @@ private fun HumzaCareerApp(
                 )
                 MainTab.STUDIO -> StudioScreen(
                     prefs = prefs,
+                    opportunities = opportunities,
+                    onUpdate = { opportunity ->
+                        scope.launch(Dispatchers.IO) {
+                            database.update(opportunity)
+                            withContext(Dispatchers.Main) { refreshTick++ }
+                        }
+                    },
                     onAi = runAi,
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
                     onResumeReady = {
@@ -1033,6 +1040,8 @@ private fun EmptyState(
 @Composable
 private fun StudioScreen(
     prefs: android.content.SharedPreferences,
+    opportunities: List<Opportunity>,
+    onUpdate: (Opportunity) -> Unit,
     onAi: (String, (String) -> Unit) -> Unit,
     onSave: (String, String) -> Unit,
     onResumeReady: () -> Unit
@@ -1043,7 +1052,7 @@ private fun StudioScreen(
         ScreenHeader("Career studio", "Build your profile, practice and close skill gaps")
         Spacer(Modifier.height(13.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Resumes", "Interview lab", "Skills").forEach { item ->
+            listOf("Resumes", "Interview lab", "Skills", "Insights").forEach { item ->
                 FilterChip(
                     selected = section == item, onClick = { section = item }, label = { Text(item, fontSize = 13.sp) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = AccentSurface, selectedLabelColor = Emerald, labelColor = TextMuted),
@@ -1055,6 +1064,7 @@ private fun StudioScreen(
         when (section) {
             "Resumes" -> ResumeStudio(prefs, onAi, onSave, onResumeReady)
             "Interview lab" -> InterviewStudio(onAi)
+            "Insights" -> CareerInsightsStudio(prefs, opportunities, onUpdate)
             else -> SkillsStudio(prefs, onSave, onAi)
         }
     }
