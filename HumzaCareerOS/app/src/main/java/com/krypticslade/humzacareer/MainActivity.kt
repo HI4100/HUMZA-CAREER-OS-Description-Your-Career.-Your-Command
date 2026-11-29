@@ -13,6 +13,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -50,6 +53,7 @@ import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,10 +61,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -103,17 +109,31 @@ class MainActivity : ComponentActivity() {
             var lightTheme by remember {
                 mutableStateOf(themePrefs.getBoolean("theme_light", true))
             }
-            HumzaTheme(isLight = lightTheme) {
-                HumzaCareerApp(
-                    appContext = this,
-                    sharedText = sharedListingText,
-                    isLightTheme = lightTheme,
-                    onThemeChanged = { enabled ->
-                        lightTheme = enabled
-                        themePrefs.edit().putBoolean("theme_light", enabled).apply()
-                    },
-                    onShareConsumed = { sharedListingText = "" }
-                )
+            var textScale by remember {
+                mutableFloatStateOf(themePrefs.getFloat("text_scale", 1.15f).coerceIn(1f, 1.3f))
+            }
+            val systemDensity = LocalDensity.current
+            val appDensity = remember(systemDensity, textScale) {
+                Density(systemDensity.density, systemDensity.fontScale * textScale)
+            }
+            CompositionLocalProvider(LocalDensity provides appDensity) {
+                HumzaTheme(isLight = lightTheme) {
+                    HumzaCareerApp(
+                        appContext = this,
+                        sharedText = sharedListingText,
+                        isLightTheme = lightTheme,
+                        textScale = textScale,
+                        onThemeChanged = { enabled ->
+                            lightTheme = enabled
+                            themePrefs.edit().putBoolean("theme_light", enabled).apply()
+                        },
+                        onTextScaleChanged = { scale ->
+                            textScale = scale.coerceIn(1f, 1.3f)
+                            themePrefs.edit().putFloat("text_scale", textScale).apply()
+                        },
+                        onShareConsumed = { sharedListingText = "" }
+                    )
+                }
             }
         }
     }
@@ -139,7 +159,9 @@ private fun HumzaCareerApp(
     appContext: Context,
     sharedText: String,
     isLightTheme: Boolean,
+    textScale: Float,
     onThemeChanged: (Boolean) -> Unit,
+    onTextScaleChanged: (Float) -> Unit,
     onShareConsumed: () -> Unit
 ) {
     val context = appContext
@@ -164,6 +186,24 @@ private fun HumzaCareerApp(
     var stats by remember(activeWorkspaceId) { mutableStateOf(CareerStats()) }
     var profileName by remember(activeWorkspaceId) {
         mutableStateOf(prefs.getString("profile_name", "") ?: "")
+    }
+    val resumeFilePath = prefs.getString("resume_attachment_path", "").orEmpty()
+    val resumeAvailable = prefs.getBoolean("resume_ready", false) ||
+        resumeFilePath.isNotBlank() ||
+        prefs.getString("resume_analytics_name", "").orEmpty().isNotBlank() ||
+        prefs.getString("resume_qa_name", "").orEmpty().isNotBlank()
+    val resumeProfileLines = remember(activeWorkspaceId, refreshTick) {
+        val prefix = if (prefs.getString("resume_analytics_name", "").orEmpty().isNotBlank()) "resume_analytics_" else "resume_qa_"
+        fun value(key: String, fallback: String = ""): String =
+            prefs.getString(prefix + key, prefs.getString("profile_" + key, fallback)) ?: fallback
+        listOf(
+            "CONTACT", value("email"), value("phone"), value("location"),
+            "PROFESSIONAL SUMMARY", value("summary", value("experience")),
+            "EDUCATION", value("education"),
+            "SKILLS", value("skills"),
+            "PROJECTS", value("projects"),
+            "CERTIFICATIONS", value("certifications")
+        ).filter { it.isNotBlank() }
     }
     var refreshTick by remember { mutableIntStateOf(0) }
     var showWelcome by remember(activeWorkspaceId) {
@@ -252,7 +292,10 @@ private fun HumzaCareerApp(
     ) { padding ->
         AnimatedContent(
             targetState = selectedTab,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            transitionSpec = {
+                (slideInHorizontally(animationSpec = tween(220), initialOffsetX = { it / 14 }) + fadeIn(animationSpec = tween(220))) togetherWith
+                    (slideOutHorizontally(animationSpec = tween(180), targetOffsetX = { -it / 20 }) + fadeOut(animationSpec = tween(180)))
+            },
             label = "tab_transition",
             modifier = Modifier.padding(padding)
         ) { tab ->
@@ -268,6 +311,9 @@ private fun HumzaCareerApp(
                     opportunities = opportunities,
                     sharedText = sharedText,
                     onShareConsumed = onShareConsumed,
+                    resumeAvailable = resumeAvailable,
+                    resumeFilePath = resumeFilePath,
+                    resumeProfileLines = resumeProfileLines,
                     onAdd = { opportunity ->
                         scope.launch(Dispatchers.IO) { database.insert(opportunity); withContext(Dispatchers.Main) { refreshTick++ } }
                     },
@@ -283,6 +329,9 @@ private fun HumzaCareerApp(
                 )
                 MainTab.PIPELINE -> PipelineScreen(
                     opportunities = opportunities,
+                    resumeAvailable = resumeAvailable,
+                    resumeFilePath = resumeFilePath,
+                    resumeProfileLines = resumeProfileLines,
                     onStatus = { id, status -> scope.launch(Dispatchers.IO) { database.updateStatus(id, status); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onUpdate = { opportunity -> scope.launch(Dispatchers.IO) { database.update(opportunity); withContext(Dispatchers.Main) { refreshTick++ } } },
                     onDelete = { id -> scope.launch(Dispatchers.IO) { database.delete(id); withContext(Dispatchers.Main) { refreshTick++ } } },
@@ -299,6 +348,7 @@ private fun HumzaCareerApp(
                             .putBoolean("auto_apply_prompt_pending", true)
                             .apply()
                         showAutoApplyPrompt = true
+                        refreshTick++
                     }
                 )
                 MainTab.SETTINGS -> SettingsScreen(
@@ -306,7 +356,9 @@ private fun HumzaCareerApp(
                     opportunities = opportunities,
                     secretStore = secretStore,
                     themeLight = isLightTheme,
+                    textScale = textScale,
                     onThemeChange = onThemeChanged,
+                    onTextScaleChange = onTextScaleChanged,
                     workspaceManager = workspaceManager,
                     currentWorkspaceId = activeWorkspaceId,
                     onWorkspaceSwitch = { id ->
@@ -352,9 +404,14 @@ private fun HumzaCareerApp(
             prefs.edit()
                 .putString("profile_name", answers["name"].orEmpty())
                 .putString("profile_age", answers["age"].orEmpty())
+                .putString("profile_email", answers["email"].orEmpty())
+                .putString("profile_phone", answers["phone"].orEmpty())
+                .putString("profile_summary", answers["summary"].orEmpty())
                 .putString("profile_location", answers["location"].orEmpty())
                 .putString("profile_roles", answers["roles"].orEmpty())
                 .putString("profile_work_mode", answers["work_mode"].orEmpty())
+                .putString("profile_employment_type", answers["employment_type"].orEmpty())
+                .putString("profile_salary_range", answers["salary_range"].orEmpty())
                 .putString("profile_education", answers["education"].orEmpty())
                 .putString("profile_experience", answers["experience"].orEmpty())
                 .putString("profile_skills", answers["skills"].orEmpty())
