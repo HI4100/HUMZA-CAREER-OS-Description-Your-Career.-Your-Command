@@ -105,6 +105,54 @@ class HcoAccountRepository(context: Context, workspaceId: String = "owner") {
         api("/auth/v1/recover", "POST", JSONObject().put("email", cleanEmail).toString())
     }
 
+    /**
+     * Imports only administrator-approved public catalogue records into this user's
+     * local discovery CRM. Private candidate records are never sent to the admin plane.
+     */
+    fun importApprovedPublicListings(database: CareerDatabase): Int {
+        requireConfigured()
+        val account = readStoredAccount() ?: return 0
+        val token = refreshAccessToken(account)
+        val rows = JSONArray(api(
+            "/rest/v1/hco_global_listings?select=id,company,role,location,salary_text,apply_url,description,expires_at,quality_score,quality_flags&moderation_status=eq.approved&order=quality_score.desc&limit=250",
+            "GET",
+            accessToken = token
+        ))
+        var imported = 0
+        for (index in 0 until rows.length()) {
+            val row = rows.optJSONObject(index) ?: continue
+            val url = row.optString("apply_url").trim()
+            if (!url.startsWith("https://") || database.existsUrl(url)) continue
+            val flags = row.optJSONArray("quality_flags")?.let { values ->
+                (0 until values.length()).joinToString(", ") { values.optString(it) }
+            }.orEmpty()
+            val expiry = row.optString("expires_at").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+            val opportunity = Opportunity(
+                syncId = "catalogue:" + row.optString("id"),
+                company = row.optString("company"),
+                role = row.optString("role"),
+                location = row.optString("location", "Not specified"),
+                stipend = row.optString("salary_text", "Not disclosed"),
+                duration = "Not specified",
+                source = "HCO Verified Catalogue",
+                url = url,
+                description = row.optString("description"),
+                deadline = expiry,
+                status = "Discovered",
+                matchScore = 0,
+                riskLevel = if (flags.isBlank()) "Reviewed" else "Review flags",
+                riskNotes = flags,
+                resumeProfile = "Not selected",
+                coverLetter = "",
+                notes = "Imported from HCO admin-approved public catalogue. Quality score: " + row.optInt("quality_score"),
+                nextFollowUp = "",
+                confirmation = ""
+            )
+            if (database.insert(opportunity) > 0) imported++
+        }
+        return imported
+    }
+
     fun signOut() {
         val account = readStoredAccount()
         if (account != null && isConfigured) {
