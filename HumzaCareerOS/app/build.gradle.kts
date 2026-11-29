@@ -1,8 +1,26 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val hcoLocalProperties = Properties().apply {
+    val localFile = rootProject.file("local.properties")
+    if (localFile.exists()) localFile.inputStream().use { load(it) }
+}
+fun hcoBuildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+val hcoSupabaseUrl = providers.gradleProperty("HCO_SUPABASE_URL").orNull
+    ?: hcoLocalProperties.getProperty("HCO_SUPABASE_URL")
+    ?: System.getenv("HCO_SUPABASE_URL")
+    ?: ""
+val hcoSupabaseAnonKey = providers.gradleProperty("HCO_SUPABASE_ANON_KEY").orNull
+    ?: hcoLocalProperties.getProperty("HCO_SUPABASE_ANON_KEY")
+    ?: System.getenv("HCO_SUPABASE_ANON_KEY")
+    ?: ""
 
 android {
     namespace = "com.krypticslade.humzacareer"
@@ -12,8 +30,10 @@ android {
         applicationId = "com.krypticslade.humzacareer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.0.0"
+        versionCode = 5
+        versionName = "3.0.0"
+        buildConfigField("String", "HCO_SUPABASE_URL", hcoBuildConfigString(hcoSupabaseUrl))
+        buildConfigField("String", "HCO_SUPABASE_ANON_KEY", hcoBuildConfigString(hcoSupabaseAnonKey))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
