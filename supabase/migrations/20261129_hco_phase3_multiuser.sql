@@ -62,6 +62,10 @@ create index if not exists idx_career_interviews_user_updated
 alter table public.career_opportunities enable row level security;
 alter table public.career_interviews enable row level security;
 
+-- Remove default anonymous table grants; signed-out clients have no career-data access.
+revoke all on table public.career_opportunities from anon;
+revoke all on table public.career_interviews from anon;
+
 drop policy if exists "Users manage their own career opportunities" on public.career_opportunities;
 create policy "Users manage their own career opportunities"
     on public.career_opportunities
