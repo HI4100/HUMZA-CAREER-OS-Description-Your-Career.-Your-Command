@@ -235,7 +235,8 @@ private fun HumzaCareerApp(
     fun reload() {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                database.getAll() to database.stats()
+                val rows = database.getAll()
+                rows to database.stats(rows)
             }
             opportunities = result.first
             stats = result.second
@@ -418,7 +419,7 @@ private fun HumzaCareerApp(
                 .putString("profile_experience", answers["experience"].orEmpty())
                 .putString("profile_skills", answers["skills"].orEmpty())
                 .putString("resume_choice", answers["resume_choice"].orEmpty())
-                .putString("resume_source_text", answers["resume_text"].orEmpty())
+                .putString("resume_source_text", answers["resume_text"].orEmpty().take(12000))
                 .putString("resume_attachment_path", answers["resume_file_path"].orEmpty())
                 .putString("resume_attachment_name", answers["resume_file_name"].orEmpty())
                 .putString("resume_attachment_mime", answers["resume_file_mime"].orEmpty())
@@ -1032,7 +1033,10 @@ private fun OpportunityDetailDialog(
             resumeProfileLines = resumeProfileLines,
             onUpdate = onUpdate,
             onOpenUrl = onOpenUrl,
-            onDismiss = { showApplyAssistant = false }
+            onDismiss = {
+                showApplyAssistant = false
+                onDismiss()
+            }
         )
     }
 
