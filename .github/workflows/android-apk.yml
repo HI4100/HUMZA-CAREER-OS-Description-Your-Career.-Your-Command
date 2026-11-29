@@ -9,9 +9,10 @@ on:
       - "SOURCE_PART_*.txt"
       - "SOURCE_ARCHIVE_SHA256.txt"
       - ".github/workflows/android-apk.yml"
+      - "HumzaCareerOS/**"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: hco-android-${{ github.ref }}
@@ -84,6 +85,29 @@ jobs:
           print("CI patch applied: move windowLightNavigationBar to values-v27")
           PY
 
+      - name: Publish patched, browsable Android source tree
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/HumzaCareerOS"
+          rsync -a --delete \
+            --exclude='.gradle/' \
+            --exclude='build/' \
+            --exclude='.idea/' \
+            --exclude='local.properties' \
+            "$RUNNER_TEMP/hco-source/HumzaCareerOS/" "$GITHUB_WORKSPACE/HumzaCareerOS/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add HumzaCareerOS/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish patched Android source tree"
+            git push origin HEAD:main
+            echo "Published editable Android source tree to main."
+          else
+            echo "Browsable Android source tree is already current."
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
@@ -122,7 +146,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/hco-delivery"
           cp "$APK" "$RUNNER_TEMP/hco-delivery/HUMZA-CAREER-OS.apk"
           cp "$GITHUB_WORKSPACE/HUMZA-CAREER-OS-ANDROID-SOURCE.zip" "$RUNNER_TEMP/hco-delivery/"
-          cd "$RUNNER_TEMP/hco-source"
+          mkdir -p "$RUNNER_TEMP/hco-source-clean"
+          rsync -a \
+            --exclude='.gradle/' \
+            --exclude='build/' \
+            --exclude='.idea/' \
+            --exclude='local.properties' \
+            "$RUNNER_TEMP/hco-source/HumzaCareerOS/" "$RUNNER_TEMP/hco-source-clean/HumzaCareerOS/"
+          cd "$RUNNER_TEMP/hco-source-clean"
           zip -qr "$RUNNER_TEMP/hco-delivery/HUMZA-CAREER-OS-ANDROID-SOURCE-PATCHED.zip" HumzaCareerOS
           {
             echo "HUMZA CAREER OS - BUILD REPORT"
