@@ -1,0 +1,13 @@
+<resources>
+    <style name="Theme.HumzaCareerOS" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#07160F</item>
+        <item name="android:navigationBarColor">#07160F</item>
+        <item name="android:colorAccent">#18B779</item>
+        <item name="android:windowBackground">#07160F</item>
+        <item name="android:windowSplashScreenBackground">#07160F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/hco_brand_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#07160F</item>
+    </style>
+</resources>
