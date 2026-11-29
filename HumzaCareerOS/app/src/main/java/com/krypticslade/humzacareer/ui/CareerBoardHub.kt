@@ -65,6 +65,7 @@ import com.krypticslade.humzacareer.data.CompanyCareerBoard
 import com.krypticslade.humzacareer.data.Opportunity
 import com.krypticslade.humzacareer.data.OpportunityIntelligence
 import com.krypticslade.humzacareer.data.PublicCareerBoardClient
+import com.krypticslade.humzacareer.data.GlobalJobSourceClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -190,13 +191,45 @@ fun CareerBoardHub(
                                 else Text("Sync jobs", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             }
                         }
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    loading = true
+                                    statusMessage = "Checking public job networks…"
+                                    val result = withContext(Dispatchers.IO) {
+                                        GlobalJobSourceClient.discover(context, roles, skills, location)
+                                    }
+                                    onImportBoardJobs(result.jobs)
+                                    val sourceSummary = result.sourceCounts.entries.joinToString(" · ") {
+                                        it.key + ": " + it.value
+                                    }
+                                    val failures = result.errors.take(3).joinToString(" · ")
+                                    statusMessage = result.jobs.size.toString() + " listing(s) discovered" +
+                                        (if (sourceSummary.isBlank()) "" else " · " + sourceSummary) +
+                                        (if (failures.isBlank()) "" else " · " + failures)
+                                    loading = false
+                                }
+                            },
+                            enabled = !loading,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                            shape = RoundedCornerShape(13.dp)
+                        ) {
+                            if (loading) CircularProgressIndicator(
+                                Modifier.size(18.dp), color = OnAccent, strokeWidth = 2.dp
+                            ) else Text(
+                                "Discover across public job networks",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                         if (boards.isNotEmpty()) {
                             Text(
                                 boards.joinToString("   •   ") { it.company + " (" + it.provider + ")" },
                                 color = TextPrimary, fontSize = 17.sp, lineHeight = 17.sp
                             )
                         } else {
-                            Text("Supported: Greenhouse · Lever · Ashby", color = TextMuted, fontSize = 17.sp)
+                            Text("Supported: Jobicy · Remotive · Remote OK · Greenhouse · Lever · Ashby", color = TextMuted, fontSize = 17.sp)
                         }
                         if (statusMessage.isNotBlank()) Text(statusMessage, color = Emerald, fontSize = 17.sp)
                     }
