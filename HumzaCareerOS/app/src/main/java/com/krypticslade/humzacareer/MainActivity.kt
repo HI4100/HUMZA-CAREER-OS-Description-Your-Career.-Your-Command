@@ -163,7 +163,7 @@ private fun HumzaCareerApp(
     var opportunities by remember(activeWorkspaceId) { mutableStateOf(emptyList<Opportunity>()) }
     var stats by remember(activeWorkspaceId) { mutableStateOf(CareerStats()) }
     var profileName by remember(activeWorkspaceId) {
-        mutableStateOf(prefs.getString("profile_name", "Humza") ?: "Humza")
+        mutableStateOf(prefs.getString("profile_name", "") ?: "")
     }
     var refreshTick by remember { mutableIntStateOf(0) }
     var showWelcome by remember(activeWorkspaceId) {
@@ -466,7 +466,7 @@ private fun HomeScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Good day, ${name.ifBlank { "Humza" }}.", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(if (name.isBlank()) "Good day." else "Good day, $name.", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     Text("Your next opportunity starts with one smart move.", color = TextMuted, fontSize = 13.sp)
                 }
             }
@@ -923,7 +923,7 @@ private fun OpportunityDetailDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     TextButton(onClick = {
                         loadingAi = true; aiResult = "Analyzing listing and fit…"
-                        onAi("Evaluate this internship conservatively. User: Diploma in Information Technology, Government Polytechnic Mumbai, expected 2027. Targets: Data Analyst, BI, Power BI, QA, Software Testing, Data Quality, AI Operations and Business Analyst. Preferences: Mumbai or remote India, ₹20,000+ preferred, ₹15,000+ remote fallback, preferably 6+ months. Never assume eligibility. Listing: role=${opportunity.role}; company=${opportunity.company}; location=${opportunity.location}; stipend=${opportunity.stipend}; duration=${opportunity.duration}; deadline=${opportunity.deadline}; description=${opportunity.description}. Return: fit strengths, missing requirements, stipend/duration assessment, eligibility unknowns, employer verification steps, red flags and recommendation.") { aiResult = it; loadingAi = false }
+                        onAi("Evaluate this internship conservatively using only the candidate profile and preferences the user has actually saved. If profile details are missing, state that fit and eligibility cannot yet be determined; do not assume education, location, salary expectations, experience or availability. Never assume eligibility. Listing: role=${opportunity.role}; company=${opportunity.company}; location=${opportunity.location}; stipend=${opportunity.stipend}; duration=${opportunity.duration}; deadline=${opportunity.deadline}; description=${opportunity.description}. Return: fit strengths, missing requirements, stipend/duration assessment, eligibility unknowns, employer verification steps, red flags and recommendation.") { aiResult = it; loadingAi = false }
                     }) { if (loadingAi) CircularProgressIndicator(Modifier.size(14.dp), color = Emerald, strokeWidth = 2.dp) else Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(15.dp)); Text("AI review", color = Emerald, fontSize = 11.sp) }
                     TextButton(onClick = { onUpdate(opportunity.copy(nextFollowUp = followUp.trim(), notes = notes.trim(), confirmation = confirmation.trim())); onDismiss() }) { Text("Save notes", color = TextPrimary, fontSize = 11.sp) }
                 }
@@ -1102,11 +1102,11 @@ private fun ResumeStudio(
 ) {
     var profile by rememberSaveable { mutableStateOf("Data Analytics / BI") }
     val prefix = if (profile.startsWith("Data")) "resume_analytics_" else "resume_qa_"
-    var name by remember(prefix) { mutableStateOf(prefs.getString(prefix + "name", prefs.getString("profile_name", "Humza")) ?: "Humza") }
+    var name by remember(prefix) { mutableStateOf(prefs.getString(prefix + "name", prefs.getString("profile_name", "")) ?: "") }
     var email by remember(prefix) { mutableStateOf(prefs.getString(prefix + "email", "") ?: "") }
     var phone by remember(prefix) { mutableStateOf(prefs.getString(prefix + "phone", "") ?: "") }
-    var location by remember(prefix) { mutableStateOf(prefs.getString(prefix + "location", prefs.getString("profile_location", "Mumbai, India")) ?: "Mumbai, India") }
-    var education by remember(prefix) { mutableStateOf(prefs.getString(prefix + "education", prefs.getString("profile_education", "Diploma / qualification to be completed")) ?: "") }
+    var location by remember(prefix) { mutableStateOf(prefs.getString(prefix + "location", prefs.getString("profile_location", "")) ?: "") }
+    var education by remember(prefix) { mutableStateOf(prefs.getString(prefix + "education", prefs.getString("profile_education", "")) ?: "") }
     var summary by remember(prefix) { mutableStateOf(prefs.getString(prefix + "summary", prefs.getString("profile_experience", "")) ?: "") }
     var skills by remember(prefix) { mutableStateOf(prefs.getString(prefix + "skills", prefs.getString("profile_skills", "")) ?: "") }
     var projects by remember(prefix) { mutableStateOf(prefs.getString(prefix + "projects", "") ?: "") }
@@ -1203,7 +1203,7 @@ private fun ResumeStudio(
                     }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent), shape = RoundedCornerShape(12.dp)) {
                         Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(5.dp)); Text("Save profile", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
-                    OutlinedButton(onClick = { exporter.launch("Humza-${if (profile.startsWith("Data")) "Analytics" else "QA"}-Resume.pdf") }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Emerald), shape = RoundedCornerShape(12.dp)) {
+                    OutlinedButton(onClick = { exporter.launch("Career-${if (profile.startsWith("Data")) "Analytics" else "QA"}-Resume.pdf") }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Emerald), shape = RoundedCornerShape(12.dp)) {
                         Icon(Icons.Outlined.FileDownload, null, modifier = Modifier.size(15.dp), tint = Emerald); Spacer(Modifier.width(5.dp)); Text("Export PDF", fontSize = 11.sp, color = Emerald)
                     }
                 }
@@ -1387,16 +1387,16 @@ private fun SettingsScreen(
     onSchedule: () -> Unit,
     onClearData: () -> Unit
 ) {
-    var name by remember { mutableStateOf(prefs.getString("profile_name", "Humza") ?: "Humza") }
-    var education by remember { mutableStateOf(prefs.getString("profile_education", "Diploma in Information Technology — Government Polytechnic Mumbai") ?: "") }
-    var graduation by remember { mutableStateOf(prefs.getString("profile_graduation", "2027") ?: "2027") }
+    var name by remember { mutableStateOf(prefs.getString("profile_name", "") ?: "") }
+    var education by remember { mutableStateOf(prefs.getString("profile_education", "") ?: "") }
+    var graduation by remember { mutableStateOf(prefs.getString("profile_graduation", "") ?: "") }
     var age by remember { mutableStateOf(prefs.getString("profile_age", "") ?: "") }
     var experience by remember { mutableStateOf(prefs.getString("profile_experience", "") ?: "") }
     var coreSkills by remember { mutableStateOf(prefs.getString("profile_skills", "") ?: "") }
-    var location by remember { mutableStateOf(prefs.getString("profile_location", "Mumbai, Maharashtra, India / Remote India") ?: "") }
-    var roles by remember { mutableStateOf(prefs.getString("profile_roles", "Data Analyst, BI, Power BI, QA, Software Testing, Data Quality, AI Operations, Business Analyst") ?: "") }
-    var stipend by remember { mutableStateOf(prefs.getString("profile_stipend", "₹20,000+ preferred; ₹15,000+ remote fallback") ?: "") }
-    var targetDuration by remember { mutableStateOf(prefs.getString("profile_duration", "6+ months preferred") ?: "") }
+    var location by remember { mutableStateOf(prefs.getString("profile_location", "") ?: "") }
+    var roles by remember { mutableStateOf(prefs.getString("profile_roles", "") ?: "") }
+    var stipend by remember { mutableStateOf(prefs.getString("profile_stipend", "") ?: "") }
+    var targetDuration by remember { mutableStateOf(prefs.getString("profile_duration", "") ?: "") }
     var newWorkspaceName by remember { mutableStateOf("") }
     var newWorkspacePin by remember { mutableStateOf("") }
     var switchPin by remember { mutableStateOf("") }

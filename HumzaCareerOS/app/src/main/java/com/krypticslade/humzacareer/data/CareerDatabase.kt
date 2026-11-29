@@ -23,7 +23,7 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
                 matchScore INTEGER NOT NULL DEFAULT 0,
                 riskLevel TEXT NOT NULL DEFAULT 'Not checked',
                 riskNotes TEXT NOT NULL DEFAULT '',
-                resumeProfile TEXT NOT NULL DEFAULT 'Data Analytics / BI',
+                resumeProfile TEXT NOT NULL DEFAULT 'Not selected',
                 coverLetter TEXT NOT NULL DEFAULT '',
                 notes TEXT NOT NULL DEFAULT '',
                 nextFollowUp TEXT NOT NULL DEFAULT '',

@@ -15,7 +15,7 @@ data class Opportunity(
     val matchScore: Int = 0,
     val riskLevel: String = "Not checked",
     val riskNotes: String = "",
-    val resumeProfile: String = "Data Analytics / BI",
+    val resumeProfile: String = "Not selected",
     val coverLetter: String = "",
     val notes: String = "",
     val nextFollowUp: String = "",

@@ -129,7 +129,7 @@ fun HcoOnboardingScreen(
     var name by remember { mutableStateOf(initialName) }
     var age by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
-    var roles by remember { mutableStateOf(setOf("Data Analyst", "Software QA")) }
+    var roles by remember { mutableStateOf(emptySet<String>()) }
     var workMode by remember { mutableStateOf("Hybrid / Remote / On-site") }
     var education by remember { mutableStateOf("") }
     var experience by remember { mutableStateOf("") }
