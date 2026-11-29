@@ -16,11 +16,16 @@ fun hcoBuildConfigString(value: String): String =
 val hcoSupabaseUrl = providers.gradleProperty("HCO_SUPABASE_URL").orNull
     ?: hcoLocalProperties.getProperty("HCO_SUPABASE_URL")
     ?: System.getenv("HCO_SUPABASE_URL")
-    ?: ""
-val hcoSupabaseAnonKey = providers.gradleProperty("HCO_SUPABASE_ANON_KEY").orNull
+    ?: "https://qloumbptrwwgxttazmtn.supabase.co"
+// Publishable keys are designed for client apps; row-level security protects user data.
+val hcoSupabasePublishableKey = providers.gradleProperty("HCO_SUPABASE_PUBLISHABLE_KEY").orNull
+    ?: hcoLocalProperties.getProperty("HCO_SUPABASE_PUBLISHABLE_KEY")
+    ?: System.getenv("HCO_SUPABASE_PUBLISHABLE_KEY")
+    // Backwards compatibility for local builds configured with the old property name.
+    ?: providers.gradleProperty("HCO_SUPABASE_ANON_KEY").orNull
     ?: hcoLocalProperties.getProperty("HCO_SUPABASE_ANON_KEY")
     ?: System.getenv("HCO_SUPABASE_ANON_KEY")
-    ?: ""
+    ?: "sb_publishable_qt2nHHKFXBqbC63-sgAAHg_aVx_zqs6"
 
 android {
     namespace = "com.krypticslade.humzacareer"
@@ -33,7 +38,7 @@ android {
         versionCode = 5
         versionName = "3.0.0"
         buildConfigField("String", "HCO_SUPABASE_URL", hcoBuildConfigString(hcoSupabaseUrl))
-        buildConfigField("String", "HCO_SUPABASE_ANON_KEY", hcoBuildConfigString(hcoSupabaseAnonKey))
+        buildConfigField("String", "HCO_SUPABASE_PUBLISHABLE_KEY", hcoBuildConfigString(hcoSupabasePublishableKey))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
