@@ -34,18 +34,15 @@ class Phase3RulesTest {
     @Test
     fun youth4workPublicSearchParsesAttributionAndOriginalLink() {
         val raw = """{"results":[{"id":247843,"title":"Junior Kotlin Developer","company":"Example Labs","city":"Mumbai","type":"internship","experienceYears":0,"skills":"Kotlin, Android","salaryLakhsPerYear":"3.0","posted":"2026-11-28","url":"https://www.youth4work.com/jobs/247843"}],"hasMore":false}"""
-        val rows = GlobalJobSourceClient.parseJobicy(
-            """{"jobs":[]}""", emptyList(), emptyList(), ""
-        )
-        val parsed = GlobalJobSourceClient.fetchYouth4workFromJsonForTest(
+        val parsed = GlobalJobSourceClient.parseYouth4workSearchResult(
             raw, listOf("Android Developer"), listOf("Kotlin", "Android"), "Mumbai"
         )
-        assertTrue(rows.isEmpty())
-        assertEquals(1, parsed.size)
-        assertEquals("Youth4work", parsed.first().source)
-        assertTrue(parsed.first().url.contains("/jobs/247843"))
-        assertTrue(parsed.first().description.contains("247843"))
-        assertTrue(parsed.first().matchScore >= 0)
+        assertEquals(1, parsed.first.size)
+        assertEquals("Youth4work", parsed.first.first().source)
+        assertTrue(parsed.first.first().url.contains("/jobs/247843"))
+        assertTrue(parsed.first.first().description.contains("247843"))
+        assertFalse(parsed.second)
+        assertTrue(parsed.first.first().matchScore >= 0)
     }
 
     @Test
