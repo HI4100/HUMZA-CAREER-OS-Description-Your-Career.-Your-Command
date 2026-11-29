@@ -58,6 +58,30 @@ jobs:
               text = text.replace(anchor, anchor + "\n" + missing, 1)
               source.write_text(text, encoding="utf-8")
           print("CI patch applied: add missing Compose verticalScroll import")
+
+          # Keep the API-27 navigation-bar attribute out of the base resource set
+          # because this app supports API 26. Preserve it in the API-27+ variant.
+          theme = Path(os.environ["RUNNER_TEMP"]) / "hco-source/HumzaCareerOS/app/src/main/res/values/themes.xml"
+          theme_text = theme.read_text(encoding="utf-8")
+          nav_item = '        <item name="android:windowLightNavigationBar">false</item>\\n'
+          if nav_item in theme_text:
+              base_theme = theme_text.replace(nav_item, "", 1)
+              theme.write_text(base_theme, encoding="utf-8")
+          else:
+              base_theme = theme_text
+          if "android:windowLightNavigationBar" in base_theme:
+              raise SystemExit("Unexpected navigation-bar attribute in base values; refusing an unsafe patch")
+          api27_theme = theme.parent.parent / "values-v27" / "themes.xml"
+          api27_theme.parent.mkdir(parents=True, exist_ok=True)
+          api27_content = base_theme
+          if "android:windowLightNavigationBar" not in api27_content:
+              api27_content = api27_content.replace(
+                  "</style>",
+                  '        <item name="android:windowLightNavigationBar">false</item>\\n    </style>',
+                  1,
+              )
+          api27_theme.write_text(api27_content, encoding="utf-8")
+          print("CI patch applied: move windowLightNavigationBar to values-v27")
           PY
 
       - name: Set up JDK 17
