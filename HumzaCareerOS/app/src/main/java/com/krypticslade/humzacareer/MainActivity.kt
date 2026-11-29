@@ -1702,7 +1702,7 @@ private fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Application preparation assistant", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (autoApplyEnabled) "Enabled · preparation and official-page handoff" else "Paused", color = TextMuted, fontSize = 14.sp)
+                            Text(if (autoApplyEnabled) "Enabled · tailored prep and approval-gated provider actions" else "Paused", color = TextMuted, fontSize = 14.sp)
                         }
                         Switch(
                             checked = autoApplyEnabled,
@@ -1719,7 +1719,7 @@ private fun SettingsScreen(
                         lineHeight = 15.sp
                     )
                     Text(
-                        "Saved platform choices are preferences, not connected accounts. For most portals, HCO prepares job-specific material, offers Android Autofill for supported fields and opens the official page for you to submit. Youth4work is a separate OAuth connection and supports one direct application only after your approval; HCO records it as Submitted only after provider confirmation.",
+                        "Saved platform choices are preferences, not connected accounts. For most portals, HCO prepares a tailored resume and application material, offers Android Autofill for supported fields and opens the official page for you to submit. Youth4work is a separate OAuth connection and supports a single direct application only after your approval; HCO records it as Submitted only after provider confirmation. Its native auto-apply option is separate and must be enabled or disabled in the Youth4work card after a second confirmation.",
                         color = TextMuted,
                         fontSize = 13.sp,
                         lineHeight = 14.sp
