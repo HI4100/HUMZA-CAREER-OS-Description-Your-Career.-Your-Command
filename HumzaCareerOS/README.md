@@ -16,7 +16,7 @@ HCO is a native Android career workspace with an offline-first local tracker, re
 - Gradle: 8.13
 - UI: Kotlin + Jetpack Compose
 
-This is an active release-development branch. A green CI build and physical-device smoke test are still required before calling the app release-ready.
+Phase 3 CI has passed (35 unit tests, Lint and APK signature/artifact verification). Physical-device smoke testing, live account verification and production signing remain before public release.
 
 ## Main capabilities in this source branch
 
@@ -43,13 +43,13 @@ See FEATURE-STATUS-MASTER.txt for the implemented, limited and not-yet-implement
 
 ## Phase 3 backend setup
 
-1. Apply `supabase/migrations/20261129_hco_phase3_multiuser.sql` in the owner's Supabase SQL Editor.
-2. Add `HCO_SUPABASE_URL` and `HCO_SUPABASE_ANON_KEY` to the ignored local.properties file or the build environment. Use only the public anon/publishable key; never embed a service-role key.
+1. Dedicated Supabase project: `HCO-MAIN` (`ap-south-1`). The Phase 3 schema and RLS policies have been applied and verified.
+2. The Android build defaults to HCO-MAIN's project URL and public publishable key. Override with `HCO_SUPABASE_URL` and `HCO_SUPABASE_PUBLISHABLE_KEY` in ignored `local.properties` or the build environment when using another project. A publishable key is client-safe; never embed a secret/service-role key.
 3. Build HCO 3.0. In Settings, create an account, verify the email if confirmation is enabled, then sign in.
 4. Sync the active local workspace. Test on a second device with the same account, then use a second test account to verify row isolation.
 5. In Settings, connect Youth4work through its official OAuth consent page. Review a listing and approve only the individual application you are ready to send.
 
-Cloud sync includes job/application records and interview records. Original resume files and extracted resume text stay on the phone. The migration, account credentials and two-device acceptance must be completed by the owner.
+Cloud sync includes job/application records and interview records. Original resume files and extracted resume text stay on the phone. The owner must still create a real account, complete email verification if enabled, and perform two-account isolation and two-device sync acceptance before relying on cloud sync.
 
 ## Application assistant boundary
 
