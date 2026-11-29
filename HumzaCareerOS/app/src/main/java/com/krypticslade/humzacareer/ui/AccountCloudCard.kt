@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -79,7 +80,7 @@ fun AccountCloudCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     androidx.compose.material3.Icon(Icons.Outlined.CloudDownload, null)
-                    Spacer(Modifier.padding(horizontal = 3.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text("Sync this workspace")
                 }
                 OutlinedButton(
