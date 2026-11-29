@@ -566,7 +566,7 @@ fun HcoAutoApplyPrompt(
         onDismissRequest = { onSave(false, emptySet()) },
         containerColor = Panel,
         title = {
-            Text("Auto-Apply setup", color = TextPrimary, fontWeight = FontWeight.Bold)
+            Text("Apply Assistant setup", color = TextPrimary, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(
@@ -574,14 +574,14 @@ fun HcoAutoApplyPrompt(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Your resume workspace is ready. Choose the job platforms you want HCO to include in your application workflow.",
+                    "Your resume is ready. Choose the job platforms you want quick access to from Discover.",
                     color = TextMuted,
                     fontSize = 12.sp
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Enable Auto-Apply workflow", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("You remain in control of every final submission.", color = TextMuted, fontSize = 10.sp)
+                        Text("Enable Apply Assistant", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Prepare applications and track real submissions.", color = TextMuted, fontSize = 12.sp)
                     }
                     androidx.compose.material3.Switch(
                         checked = enabled,
@@ -603,7 +603,7 @@ fun HcoAutoApplyPrompt(
                 }
                 Surface(color = PanelSoft, shape = RoundedCornerShape(12.dp)) {
                     Text(
-                        "Connection status will be shown honestly. Selecting a platform does not sign in or connect an account. HCO will use supported, authorized connections where available; otherwise it will prepare your application, open the official apply page, and track the result after you confirm it. No CAPTCHA, bot-check or platform restriction bypass.",
+                        "Selecting a platform does not connect or sign in to your account. HCO opens that job source, helps prepare your resume and details, then records a submission only after you confirm it on the official site. Direct automated submission needs an authorized platform integration; HCO will not bypass site protections.",
                         Modifier.padding(11.dp),
                         color = TextMuted,
                         fontSize = 10.sp,
@@ -617,7 +617,7 @@ fun HcoAutoApplyPrompt(
                 onClick = { onSave(enabled, selected) },
                 enabled = !enabled || selected.isNotEmpty(),
                 colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
-            ) { Text("Save Auto-Apply setup") }
+            ) { Text("Save Apply Assistant setup") }
         },
         dismissButton = {
             TextButton(onClick = { onSave(false, emptySet()) }) {
