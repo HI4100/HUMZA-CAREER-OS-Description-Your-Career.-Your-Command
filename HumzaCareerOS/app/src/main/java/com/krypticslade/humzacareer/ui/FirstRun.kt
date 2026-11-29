@@ -305,14 +305,17 @@ fun HcoOnboardingScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.weight(1f))
                         Text("Don't have a resume?", color = TextMuted, fontSize = 13.sp)
-                        TextButton(
+                        OutlinedButton(
                             onClick = {
                                 resumeChoice = "Create a new resume"
                                 editDetails = true
                                 page = 1
                             },
-                            enabled = !scanBusy
-                        ) { Text("Build one instead", color = Emerald, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                            enabled = !scanBusy,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Emerald),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text("Create a resume without uploading", color = Emerald, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
                     }
                     Text("Your file is copied to HCO's private app storage. Resume text is processed locally by the scanner.", color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
                 }
@@ -349,6 +352,7 @@ fun HcoOnboardingScreen(
                         HcoInput(name, { name = it }, "Full name")
                         HcoInput(email, { email = it }, "Email address", keyboard = KeyboardType.Email)
                         HcoInput(phone, { phone = it }, "Phone number", keyboard = KeyboardType.Phone)
+                        HcoInput(age, { age = it }, "Age (optional)", keyboard = KeyboardType.Number)
                         HcoInput(location, { location = it }, "Preferred location")
                         HcoInput(education, { education = it }, "Education", minLines = 2)
                         HcoInput(experience, { experience = it }, "Experience and projects", minLines = 3)
@@ -431,46 +435,46 @@ fun HcoOnboardingScreen(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (page > 0) {
+        if (page > 0) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = { page-- },
                     modifier = Modifier.weight(1f).heightIn(min = 54.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Line),
                     shape = RoundedCornerShape(14.dp)
                 ) { Text("Back", fontSize = 14.sp) }
-            }
-            Button(
-                onClick = {
-                    if (page < 3) page++ else onComplete(
-                        mapOf(
-                            "name" to name.trim(),
-                            "age" to age.trim(),
-                            "email" to email.trim(),
-                            "phone" to phone.trim(),
-                            "location" to location.trim(),
-                            "roles" to roles.sorted().joinToString(", "),
-                            "work_mode" to workMode,
-                            "employment_type" to employmentType,
-                            "salary_range" to salaryRange,
-                            "education" to education.trim(),
-                            "experience" to experience.trim(),
-                            "skills" to skills.trim(),
-                            "summary" to summary.trim(),
-                            "resume_choice" to resumeChoice,
-                            "resume_text" to resumeText.trim(),
-                            "resume_file_path" to resumeFilePath,
-                            "resume_file_name" to resumeFileName,
-                            "resume_file_mime" to resumeFileMime
+                Button(
+                    onClick = {
+                        if (page < 3) page++ else onComplete(
+                            mapOf(
+                                "name" to name.trim(),
+                                "age" to age.trim(),
+                                "email" to email.trim(),
+                                "phone" to phone.trim(),
+                                "location" to location.trim(),
+                                "roles" to roles.sorted().joinToString(", "),
+                                "work_mode" to workMode,
+                                "employment_type" to employmentType,
+                                "salary_range" to salaryRange,
+                                "education" to education.trim(),
+                                "experience" to experience.trim(),
+                                "skills" to skills.trim(),
+                                "summary" to summary.trim(),
+                                "resume_choice" to resumeChoice,
+                                "resume_text" to resumeText.trim(),
+                                "resume_file_path" to resumeFilePath,
+                                "resume_file_name" to resumeFileName,
+                                "resume_file_mime" to resumeFileMime
+                            )
                         )
-                    )
-                },
-                enabled = page > 0 && !scanBusy,
-                modifier = Modifier.weight(1f).heightIn(min = 54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text(if (page == 3) "Finish setup" else "Continue", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    },
+                    enabled = !scanBusy,
+                    modifier = Modifier.weight(1f).heightIn(min = 54.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(if (page == 3) "Finish setup" else "Continue", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
         Text("No resume? Choose Build one instead. You can edit your profile and resume later.", color = TextMuted, fontSize = 11.sp)
