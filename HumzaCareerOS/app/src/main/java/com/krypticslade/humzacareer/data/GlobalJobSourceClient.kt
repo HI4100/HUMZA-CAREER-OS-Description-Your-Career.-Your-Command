@@ -87,6 +87,27 @@ object GlobalJobSourceClient {
         return added
     }
 
+    fun syncConfiguredSources(context: Context, workspaceId: String = "owner"): Int {
+        var added = sync(context, workspaceId)
+        val manager = WorkspaceManager(context)
+        val prefs = context.getSharedPreferences(manager.preferencesName(workspaceId), Context.MODE_PRIVATE)
+        val boards = CareerBoardStore.decode(prefs.getString(CareerBoardStore.PREF_KEY, null))
+        val roles = prefs.getString("profile_roles", "").orEmpty()
+            .split(',', ';').map { it.trim() }.filter { it.isNotBlank() }
+        val skills = prefs.getString("profile_skills", "").orEmpty()
+            .split(',', ';', '\\n').map { it.trim() }.filter { it.isNotBlank() }
+        val location = prefs.getString("profile_location", "").orEmpty()
+        val database = CareerDatabase(context, workspaceId)
+        boards.forEach { board ->
+            runCatching { PublicCareerBoardClient.fetch(board, roles, skills, location) }
+                .getOrDefault(emptyList())
+                .forEach { job ->
+                    if (!database.existsUrl(job.url) && database.insert(job) > 0) added++
+                }
+        }
+        return added
+    }
+
     internal fun parseJobicy(
         raw: String,
         roles: List<String>,
