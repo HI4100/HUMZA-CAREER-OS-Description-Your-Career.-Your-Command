@@ -1,4 +1,7 @@
 package com.krypticslade.humzacareer.ui
+import java.util.Locale
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.Icon
 
 import android.net.Uri
 import androidx.compose.material3.CircularProgressIndicator
