@@ -107,13 +107,13 @@ fun HcoWelcomeScreen(onFinished: () -> Unit) {
                 )
             }
             AnimatedVisibility(visible = showTagline, enter = fadeIn()) {
-                Text("Your Career. Your Command.", color = Emerald, fontSize = 13.sp)
+                Text("Your Career. Your Command.", color = Emerald, fontSize = 14.sp)
             }
             AnimatedVisibility(visible = showCredit, enter = fadeIn()) {
                 Text(
                     "Made by Humza Warsi (Kryptic Slade) ✨✨",
                     color = TextMuted,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 )
             }
         }
@@ -215,11 +215,11 @@ fun HcoOnboardingScreen(
         Modifier.fillMaxSize().background(Ink).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("BUILD YOUR CAREER PROFILE", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.2.sp)
+        Text("BUILD YOUR CAREER PROFILE", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.2.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Step ${page + 1} of 4", color = TextMuted, fontSize = 13.sp)
+            Text("Step ${page + 1} of 4", color = TextMuted, fontSize = 14.sp)
             Text(listOf("Start with resume", "Review your details", "Choose your direction", "Ready to launch")[page],
-                color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         LinearProgressIndicator(
             progress = { (page + 1) / 4f },
@@ -241,59 +241,59 @@ fun HcoOnboardingScreen(
             ) { currentPage ->
                 when (currentPage) {
                 0 -> {
-                    Text("Start with your resume", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text("Start with your resume", color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text("Upload it once. HCO scans it on this device and fills in your profile for you. Nothing is sent to an AI or job site during scanning.",
-                        color = TextMuted, fontSize = 15.sp, lineHeight = 21.sp)
+                        color = TextMuted, fontSize = 16.sp, lineHeight = 21.sp)
                     Button(
                         onClick = { resumePicker.launch(arrayOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain")) },
                         enabled = !importing,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         if (importing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = OnAccent)
-                        else Text("Upload & scan resume", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        else Text("Upload & scan resume", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = { resumeMode = "create"; page = 1; importError = ""; importNotice = "Create your resume by completing the sections below." },
                         enabled = !importing,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Emerald),
                         shape = RoundedCornerShape(16.dp)
-                    ) { Text("I don't have a resume — create one", color = Emerald, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                    ) { Text("I don't have a resume — create one", color = Emerald, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                     if (importError.isNotBlank()) {
                         Surface(color = WarningSurface, shape = RoundedCornerShape(13.dp)) {
-                            Text(importError, Modifier.padding(13.dp), color = RedSoft, fontSize = 13.sp)
+                            Text(importError, Modifier.padding(13.dp), color = RedSoft, fontSize = 14.sp)
                         }
                     }
-                    if (importNotice.isNotBlank()) Text(importNotice, color = TextMuted, fontSize = 12.sp)
+                    if (importNotice.isNotBlank()) Text(importNotice, color = TextMuted, fontSize = 13.sp)
                     Surface(color = Panel, shape = RoundedCornerShape(15.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text("SUPPORTED FORMATS", color = Emerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("SUPPORTED FORMATS", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text("PDF · DOCX · TXT  |  Up to 10 MB  |  Text extraction stays on your phone",
-                                color = TextPrimary, fontSize = 14.sp)
+                                color = TextPrimary, fontSize = 15.sp)
                             Text("Scanned image-only PDFs may need a text-selectable copy. HCO will tell you when it cannot read the file.",
-                                color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
+                                color = TextMuted, fontSize = 13.sp, lineHeight = 17.sp)
                         }
                     }
                 }
                 1 -> {
                     Text(if (resumeMode == "upload") "Review your scanned details" else "Let's create your resume",
-                        color = TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        color = TextPrimary, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                     Text(if (resumeMode == "upload") "We filled what we could detect. Correct mistakes and complete missing sections before continuing."
                         else "Add the essentials. You can improve each section in Career Studio later.",
-                        color = TextMuted, fontSize = 14.sp, lineHeight = 20.sp)
+                        color = TextMuted, fontSize = 15.sp, lineHeight = 20.sp)
                     if (fileName.isNotBlank()) {
                         Surface(color = AccentSurface, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, AccentBorder)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("RESUME SCANNED", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Text(fileName, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text("RESUME SCANNED", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(fileName, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 Text("$extractedCharacters characters extracted · original kept in private app storage",
-                                    color = TextMuted, fontSize = 11.sp)
+                                    color = TextMuted, fontSize = 12.sp)
                             }
                         }
                     }
-                    if (scanWarnings.isNotEmpty()) Text(scanWarnings.joinToString("  •  "), color = Amber, fontSize = 12.sp, lineHeight = 17.sp)
+                    if (scanWarnings.isNotEmpty()) Text(scanWarnings.joinToString("  •  "), color = Amber, fontSize = 13.sp, lineHeight = 17.sp)
                     HcoInput(name, { name = it }, "Full name")
                     HcoInput(email, { email = it }, "Email address")
                     HcoInput(phone, { phone = it }, "Phone number", keyboard = KeyboardType.Phone)
@@ -304,49 +304,49 @@ fun HcoOnboardingScreen(
                     HcoInput(skills, { skills = it }, "Skills", minLines = 3)
                     HcoInput(projects, { projects = it }, "Projects", minLines = 2)
                     HcoInput(certifications, { certifications = it }, "Certifications", minLines = 2)
-                    if (rawResumeText.isNotBlank()) Text("Original extracted text is preserved in Career Studio for reference.", color = TextMuted, fontSize = 11.sp)
-                    TextButton(onClick = { page = 0 }) { Text("Choose a different resume", color = Emerald, fontSize = 13.sp) }
+                    if (rawResumeText.isNotBlank()) Text("Original extracted text is preserved in Career Studio for reference.", color = TextMuted, fontSize = 12.sp)
+                    TextButton(onClick = { page = 0 }) { Text("Choose a different resume", color = Emerald, fontSize = 14.sp) }
                 }
                 2 -> {
-                    Text("What roles should HCO find?", color = TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text("Tap all roles you're genuinely interested in. These choices drive job matching.", color = TextMuted, fontSize = 14.sp)
+                    Text("What roles should HCO find?", color = TextPrimary, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                    Text("Tap all roles you're genuinely interested in. These choices drive job matching.", color = TextMuted, fontSize = 15.sp)
                     roleOptions.chunked(2).forEach { group ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             group.forEach { role ->
                                 FilterChip(
                                     selected = role in roles,
                                     onClick = { roles = if (role in roles) roles - role else roles + role },
-                                    label = { Text(role, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) },
-                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                    label = { Text(role, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) },
+                                    modifier = Modifier.weight(1f).heightIn(min = 54.dp),
                                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = AccentSurface, selectedLabelColor = Emerald, labelColor = TextMuted),
                                     border = FilterChipDefaults.filterChipBorder(enabled = true, selected = role in roles, borderColor = Line, selectedBorderColor = AccentBorder)
                                 )
                             }
                         }
                     }
-                    Text("Preferred work style", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Preferred work style", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     listOf("Remote", "Hybrid", "On-site", "Any").forEach { mode ->
                         FilterChip(selected = workMode == mode, onClick = { workMode = mode },
-                            label = { Text(mode, fontSize = 13.sp) }, modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp))
+                            label = { Text(mode, fontSize = 14.sp) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp))
                     }
                     HcoInput(preferredLocation, { preferredLocation = it }, "Preferred city / region (optional)")
                 }
                 else -> {
-                    Text("Your career workspace is ready", color = TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("Your career workspace is ready", color = TextPrimary, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                     Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Text(name.ifBlank { "Your profile" }, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                            if (email.isNotBlank()) Text(email, color = TextMuted, fontSize = 14.sp)
-                            Text("Roles: ${if (roles.isEmpty()) "Choose later" else roles.joinToString(", ")}", color = TextPrimary, fontSize = 14.sp)
-                            Text("Work style: $workMode", color = TextPrimary, fontSize = 14.sp)
+                            if (email.isNotBlank()) Text(email, color = TextMuted, fontSize = 15.sp)
+                            Text("Roles: ${if (roles.isEmpty()) "Choose later" else roles.joinToString(", ")}", color = TextPrimary, fontSize = 15.sp)
+                            Text("Work style: $workMode", color = TextPrimary, fontSize = 15.sp)
                             Text("Resume: ${if (fileName.isNotBlank()) fileName else if (resumeMode == "create") "New resume profile" else "Not attached"}",
-                                color = TextMuted, fontSize = 13.sp)
+                                color = TextMuted, fontSize = 14.sp)
                         }
                     }
                     Text("You can edit everything later. HCO will never invent qualifications or submit an application without your approval.",
-                        color = TextMuted, fontSize = 13.sp, lineHeight = 19.sp)
-                    OutlinedButton(onClick = { page = 1 }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                        Text("Review resume details", color = Emerald, fontSize = 14.sp)
+                        color = TextMuted, fontSize = 14.sp, lineHeight = 19.sp)
+                    OutlinedButton(onClick = { page = 1 }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                        Text("Review resume details", color = Emerald, fontSize = 15.sp)
                     }
                 }
             }
@@ -354,9 +354,9 @@ fun HcoOnboardingScreen(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (page > 0) OutlinedButton(
-                onClick = { page-- }, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                onClick = { page-- }, modifier = Modifier.weight(1f).heightIn(min = 60.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Line)
-            ) { Text("Back", fontSize = 14.sp, color = TextPrimary) }
+            ) { Text("Back", fontSize = 15.sp, color = TextPrimary) }
             if (page > 0) Button(
                 onClick = {
                     if (page < 3) page++ else onComplete(
@@ -373,10 +373,10 @@ fun HcoOnboardingScreen(
                     )
                 },
                 enabled = when (page) { 1 -> name.isNotBlank(); 2 -> roles.isNotEmpty(); else -> true },
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 60.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
                 shape = RoundedCornerShape(14.dp)
-            ) { Text(if (page == 3) "Finish setup" else "Continue", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(if (page == 3) "Finish setup" else "Continue", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -431,9 +431,9 @@ fun HcoWorkspaceUnlockScreen(
             BrandGlyph()
             Text("WORKSPACE LOCKED", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.2.sp)
             Text(workspaceName, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("Enter this workspace's PIN to view its private career records.", color = TextMuted, fontSize = 12.sp)
+            Text("Enter this workspace's PIN to view its private career records.", color = TextMuted, fontSize = 13.sp)
             HcoInput(pin, { pin = it.filter(Char::isDigit).take(12) }, "6–12 digit PIN", keyboard = KeyboardType.NumberPassword)
-            if (message.isNotBlank()) Text(message, color = RedSoft, fontSize = 11.sp)
+            if (message.isNotBlank()) Text(message, color = RedSoft, fontSize = 12.sp)
             Button(
                 onClick = {
                     if (onUnlock(pin)) message = "" else message = "Incorrect PIN. Try again."
@@ -475,11 +475,11 @@ fun HcoAutoApplyPrompt(
                 Text(
                     "Your resume workspace is ready. Choose the job platforms you want HCO to include in your application workflow.",
                     color = TextMuted,
-                    fontSize = 12.sp
+                    fontSize = 13.sp
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Enable Auto-Apply workflow", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Enable Auto-Apply workflow", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text("You remain in control of every final submission.", color = TextMuted, fontSize = 10.sp)
                     }
                     androidx.compose.material3.Switch(
