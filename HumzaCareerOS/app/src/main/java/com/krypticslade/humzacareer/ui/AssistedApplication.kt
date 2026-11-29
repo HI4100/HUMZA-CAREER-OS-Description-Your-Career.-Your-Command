@@ -78,6 +78,7 @@ fun HcoAssistedApplicationDialog(
         attachedFile?.name ?: candidateName.ifBlank { "Career" } + "-Resume.pdf"
     }
     var status by remember(opportunity.id) { mutableStateOf(opportunity.status) }
+    var openedOfficialPage by remember(opportunity.id) { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf("") }
     var showSubmissionConfirm by remember { mutableStateOf(false) }
     var acknowledged by remember { mutableStateOf(false) }
@@ -200,6 +201,7 @@ fun HcoAssistedApplicationDialog(
                                     status = "Awaiting Approval"
                                 }
                                 onOpenUrl(opportunity.url)
+                                openedOfficialPage = true
                             },
                             enabled = ApplicationWorkflow.canOpenOfficialApplyPage(opportunity.url) &&
                                 status in setOf("Preparing", "Awaiting Approval", "Follow-up Required"),
@@ -222,7 +224,7 @@ fun HcoAssistedApplicationDialog(
                 )
                 Button(
                     onClick = { showSubmissionConfirm = true },
-                    enabled = status in setOf("Preparing", "Awaiting Approval", "Follow-up Required"),
+                    enabled = openedOfficialPage && status in setOf("Preparing", "Awaiting Approval", "Follow-up Required"),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald),
                     shape = RoundedCornerShape(13.dp)
