@@ -66,6 +66,7 @@ import com.krypticslade.humzacareer.data.Opportunity
 import com.krypticslade.humzacareer.data.OpportunityIntelligence
 import com.krypticslade.humzacareer.data.PublicCareerBoardClient
 import com.krypticslade.humzacareer.data.GlobalJobSourceClient
+import com.krypticslade.humzacareer.data.Youth4workAccountRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,6 +74,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun CareerBoardHub(
     prefs: SharedPreferences,
+    youth4workRepository: Youth4workAccountRepository,
     opportunities: List<Opportunity>,
     sharedText: String,
     onShareConsumed: () -> Unit,
@@ -411,7 +413,8 @@ fun CareerBoardHub(
             onDismiss = { showQueue = false },
             onOpenUrl = onOpenUrl,
             onUpdate = onUpdate,
-            onAi = onAi
+            onAi = onAi,
+            youth4workRepository = youth4workRepository
         )
     }
     if (showAddDialog) {
@@ -476,6 +479,7 @@ private fun AutoApplyQueueDialog(
     items: List<Opportunity>,
     resumeReady: Boolean,
     profileSummary: String,
+    youth4workRepository: Youth4workAccountRepository,
     onDismiss: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onUpdate: (Opportunity) -> Unit,
@@ -490,7 +494,8 @@ private fun AutoApplyQueueDialog(
             onDismiss = { activeJob = null },
             onOpenUrl = onOpenUrl,
             onUpdate = onUpdate,
-            onAi = onAi
+            onAi = onAi,
+            youth4workRepository = youth4workRepository
         )
     } else {
         AlertDialog(
@@ -503,7 +508,7 @@ private fun AutoApplyQueueDialog(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        "HCO prepares a tailored application pack, then opens the employer's official form. Review every answer and submit yourself unless a supported authorized connection is available.",
+                        "HCO prepares a tailored application pack. For connected Youth4work accounts, HCO can submit one selected Youth4work application after you approve it; other portals still open their official form for your review and submission.",
                         color = TextMuted, fontSize = 17.sp, lineHeight = 21.sp
                     )
                     if (!resumeReady) Text("Save a resume in Career Studio first.", color = Amber, fontSize = 17.sp)
@@ -541,6 +546,7 @@ private fun AutoApplyQueueDialog(
 private fun JobPreparationDialog(
     item: Opportunity,
     profileSummary: String,
+    youth4workRepository: Youth4workAccountRepository,
     onDismiss: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onUpdate: (Opportunity) -> Unit,
@@ -551,6 +557,13 @@ private fun JobPreparationDialog(
     var answersDraft by remember(item.id) { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var showYouth4workApplyConfirm by remember(item.id) { mutableStateOf(false) }
+    var applyingYouth4work by remember(item.id) { mutableStateOf(false) }
+    var youth4workApplyMessage by remember(item.id) { mutableStateOf("") }
+    val youth4workJobId = if (item.source.equals("Youth4work", ignoreCase = true)) {
+        Regex("/jobs/([0-9]+)").find(item.url)?.groupValues?.getOrNull(1)?.toIntOrNull()
+    } else null
+    val coroutineScope = rememberCoroutineScope()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -673,9 +686,68 @@ private fun JobPreparationDialog(
                         shape = RoundedCornerShape(12.dp)
                     ) { Text("Copy application answers", color = TextPrimary, fontSize = 16.sp) }
                 }
+                if (youth4workJobId != null) {
+                    Surface(
+                        color = PanelSoft,
+                        shape = RoundedCornerShape(13.dp),
+                        border = BorderStroke(1.dp, Line)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text("YOUTH4WORK DIRECT APPLY", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            if (!youth4workRepository.isConnected) {
+                                Text(
+                                    "Connect your Youth4work account in Settings first. HCO will send you to Youth4work's own OAuth consent page and will not collect your password.",
+                                    color = TextMuted, fontSize = 13.sp
+                                )
+                            } else {
+                                Text(
+                                    "This provider supports a real single-job application action. It uses your Youth4work profile and CV; review the job and profile before approving.",
+                                    color = TextMuted, fontSize = 13.sp
+                                )
+                            }
+                            if (item.status !in setOf("Preparing", "Awaiting Approval")) {
+                                OutlinedButton(
+                                    onClick = {
+                                        onUpdate(item.copy(
+                                            status = "Awaiting Approval",
+                                            updatedAt = System.currentTimeMillis()
+                                        ))
+                                        youth4workApplyMessage = "Marked ready for your approval. You can now review and submit this one job."
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    border = BorderStroke(1.dp, Line)
+                                ) { Text("Mark ready for individual approval", color = TextPrimary) }
+                            }
+                            Button(
+                                onClick = { showYouth4workApplyConfirm = true },
+                                enabled = youth4workRepository.isConnected &&
+                                    !applyingYouth4work &&
+                                    item.status in setOf("Preparing", "Awaiting Approval"),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                if (applyingYouth4work) {
+                                    CircularProgressIndicator(Modifier.size(18.dp), color = OnAccent, strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(
+                                    if (applyingYouth4work) "Submitting one application…" else "Apply to this job via Youth4work",
+                                    fontSize = 15.sp, fontWeight = FontWeight.Bold
+                                )
+                            }
+                            if (youth4workApplyMessage.isNotBlank()) {
+                                Text(youth4workApplyMessage, color = Emerald, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
                 if (message.isNotBlank()) Text(message, color = if (message.contains("unavailable")) Amber else Emerald, fontSize = 15.sp)
                 Text(
-                    "The next step opens the saved HTTPS application URL. HCO does not bypass logins, CAPTCHAs or platform controls, and does not claim a submission happened.",
+                    "For non-connected portals, the next step opens the saved HTTPS application URL. HCO does not bypass logins, CAPTCHAs or platform controls.",
                     color = TextMuted, fontSize = 14.sp, lineHeight = 18.sp
                 )
             }
@@ -699,6 +771,62 @@ private fun JobPreparationDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Back to queue", color = TextMuted) } }
     )
+
+    if (showYouth4workApplyConfirm && youth4workJobId != null) {
+        AlertDialog(
+            onDismissRequest = { showYouth4workApplyConfirm = false },
+            containerColor = Panel,
+            title = {
+                Text("Approve one Youth4work application?", color = TextPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    "This will send one application for " + item.role + " at " + item.company +
+                        " using your connected Youth4work profile and CV. The provider documents a limit of 25 applications per rolling 24 hours. HCO will update this tracker only if Youth4work confirms that the application was applied.",
+                    color = TextMuted, fontSize = 15.sp, lineHeight = 20.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showYouth4workApplyConfirm = false
+                        applyingYouth4work = true
+                        youth4workApplyMessage = "Sending your approved application to Youth4work…"
+                        coroutineScope.launch {
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) {
+                                    youth4workRepository.applyToJob(youth4workJobId)
+                                }
+                            }
+                            result.onSuccess { outcome ->
+                                if (outcome.applied) {
+                                    val proof = "Youth4work API confirmed application: " + outcome.message +
+                                        if (outcome.applicationsUrl.isBlank()) "" else " · " + outcome.applicationsUrl
+                                    onUpdate(item.copy(
+                                        status = "Submitted",
+                                        confirmation = proof,
+                                        updatedAt = System.currentTimeMillis()
+                                    ))
+                                    youth4workApplyMessage = "Application confirmed by Youth4work. HCO marked this job Submitted."
+                                } else {
+                                    youth4workApplyMessage = "No submission confirmation received: " + outcome.message
+                                }
+                            }.onFailure {
+                                youth4workApplyMessage = it.message ?: "Youth4work application request failed."
+                            }
+                            applyingYouth4work = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
+                ) { Text("Confirm and apply") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showYouth4workApplyConfirm = false }) {
+                    Text("Cancel", color = TextMuted)
+                }
+            }
+        )
+    }
 }
 
 @Composable
