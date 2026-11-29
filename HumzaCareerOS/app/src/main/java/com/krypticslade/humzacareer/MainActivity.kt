@@ -10,6 +10,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -102,17 +103,32 @@ class MainActivity : ComponentActivity() {
             val themePrefs = remember {
                 getSharedPreferences("hco_app_preferences", Context.MODE_PRIVATE)
             }
-            var lightTheme by remember {
-                mutableStateOf(themePrefs.getBoolean("theme_light", true))
+            val systemDark = isSystemInDarkTheme()
+            var appearanceMode by remember {
+                mutableStateOf(
+                    themePrefs.getString(
+                        "theme_mode",
+                        if (themePrefs.getBoolean("theme_light", true)) "light" else "dark"
+                    ) ?: "light"
+                )
+            }
+            val lightTheme = when (appearanceMode) {
+                "dark" -> false
+                "system" -> !systemDark
+                else -> true
             }
             HumzaTheme(isLight = lightTheme) {
                 HumzaCareerApp(
                     appContext = this,
                     sharedText = sharedListingText,
                     isLightTheme = lightTheme,
-                    onThemeChanged = { enabled ->
-                        lightTheme = enabled
-                        themePrefs.edit().putBoolean("theme_light", enabled).apply()
+                    themeMode = appearanceMode,
+                    onThemeChanged = { mode ->
+                        appearanceMode = mode
+                        themePrefs.edit()
+                            .putString("theme_mode", mode)
+                            .putBoolean("theme_light", mode == "light" || (mode == "system" && !systemDark))
+                            .apply()
                     },
                     onShareConsumed = { sharedListingText = "" }
                 )
@@ -141,7 +157,8 @@ private fun HumzaCareerApp(
     appContext: Context,
     sharedText: String,
     isLightTheme: Boolean,
-    onThemeChanged: (Boolean) -> Unit,
+    themeMode: String,
+    onThemeChanged: (String) -> Unit,
     onShareConsumed: () -> Unit
 ) {
     val context = appContext
@@ -324,7 +341,7 @@ private fun HumzaCareerApp(
                     prefs = prefs,
                     opportunities = opportunities,
                     secretStore = secretStore,
-                    themeLight = isLightTheme,
+                    themeMode = themeMode,
                     onThemeChange = onThemeChanged,
                     workspaceManager = workspaceManager,
                     currentWorkspaceId = activeWorkspaceId,
@@ -1353,8 +1370,8 @@ private fun SettingsScreen(
     prefs: android.content.SharedPreferences,
     opportunities: List<Opportunity>,
     secretStore: SecretStore,
-    themeLight: Boolean,
-    onThemeChange: (Boolean) -> Unit,
+    themeMode: String,
+    onThemeChange: (String) -> Unit,
     workspaceManager: WorkspaceManager,
     currentWorkspaceId: String,
     onWorkspaceSwitch: (String) -> Unit,
@@ -1415,18 +1432,35 @@ private fun SettingsScreen(
         Spacer(Modifier.height(9.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                SettingsSection("APPEARANCE", "Choose the visual style used across HCO", Icons.Filled.AutoAwesome) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("White & green theme", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (themeLight) "Light appearance is active" else "Dark appearance is active", color = TextMuted, fontSize = 12.sp)
-                        }
-                        Switch(checked = themeLight, onCheckedChange = onThemeChange)
-                    }
+                SettingsSection("APPEARANCE", "White and emerald by default, or follow your device", Icons.Filled.AutoAwesome) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = themeLight, onClick = { onThemeChange(true) }, label = { Text("Light", fontSize = 13.sp) })
-                        FilterChip(selected = !themeLight, onClick = { onThemeChange(false) }, label = { Text("Dark", fontSize = 13.sp) })
+                        FilterChip(
+                            selected = themeMode == "light",
+                            onClick = { onThemeChange("light") },
+                            label = { Text("Light", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        )
+                        FilterChip(
+                            selected = themeMode == "dark",
+                            onClick = { onThemeChange("dark") },
+                            label = { Text("Dark", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        )
+                        FilterChip(
+                            selected = themeMode == "system",
+                            onClick = { onThemeChange("system") },
+                            label = { Text("System", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        )
                     }
+                    Text(
+                        when (themeMode) {
+                            "dark" -> "Dark appearance is active."
+                            "system" -> "HCO follows your Android appearance setting."
+                            else -> "Light appearance is active."
+                        },
+                        color = TextMuted, fontSize = 14.sp
+                    )
                 }
             }
             item {
