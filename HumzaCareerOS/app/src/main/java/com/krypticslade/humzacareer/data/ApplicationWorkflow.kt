@@ -19,8 +19,7 @@ object ApplicationWorkflow {
         currentStatus == "Preparing" || currentStatus == "Awaiting Approval"
 
     fun canOpenOfficialApplyPage(applicationUrl: String): Boolean =
-        applicationUrl.startsWith("https://", ignoreCase = true) ||
-            applicationUrl.startsWith("http://", ignoreCase = true)
+        applicationUrl.startsWith("https://", ignoreCase = true)
 
     fun isSubmissionStage(status: String): Boolean =
         status in postSubmissionStages
