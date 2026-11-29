@@ -77,6 +77,7 @@ import com.krypticslade.humzacareer.data.CareerStats
 import com.krypticslade.humzacareer.data.Opportunity
 import com.krypticslade.humzacareer.data.InterviewEvent
 import com.krypticslade.humzacareer.data.HcoAccountRepository
+import com.krypticslade.humzacareer.data.Youth4workAccountRepository
 import com.krypticslade.humzacareer.data.OpportunityIntelligence
 import com.krypticslade.humzacareer.data.WorkspaceManager
 import com.krypticslade.humzacareer.security.SecretStore
@@ -91,12 +92,14 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private var sharedListingText by mutableStateOf("")
+    private var youth4workAuthCallback by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(245, 248, 245)
         window.navigationBarColor = android.graphics.Color.rgb(245, 248, 245)
         sharedListingText = incomingText(intent)
+        youth4workAuthCallback = incomingYouth4workCallback(intent)
         WorkScheduler.schedule(this)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4102)
@@ -132,7 +135,9 @@ class MainActivity : ComponentActivity() {
                             .putBoolean("theme_light", mode == "light" || (mode == "system" && !systemDark))
                             .apply()
                     },
-                    onShareConsumed = { sharedListingText = "" }
+                    onShareConsumed = { sharedListingText = "" },
+                    youth4workCallback = youth4workAuthCallback,
+                    onYouth4workCallbackConsumed = { youth4workAuthCallback = "" }
                 )
             }
         }
@@ -142,7 +147,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         sharedListingText = incomingText(intent)
+        val authReturn = incomingYouth4workCallback(intent)
+        if (authReturn.isNotBlank()) youth4workAuthCallback = authReturn
     }
+
+    private fun incomingYouth4workCallback(intent: Intent?): String =
+        intent?.data?.takeIf {
+            it.scheme == "hco" && it.host == "oauth.youth4work" && it.path == "/callback"
+        }?.toString().orEmpty()
 
     private fun incomingText(intent: Intent?): String {
         if (intent?.action != Intent.ACTION_SEND) return ""
@@ -161,7 +173,9 @@ private fun HumzaCareerApp(
     isLightTheme: Boolean,
     themeMode: String,
     onThemeChanged: (String) -> Unit,
-    onShareConsumed: () -> Unit
+    onShareConsumed: () -> Unit,
+    youth4workCallback: String,
+    onYouth4workCallbackConsumed: () -> Unit
 ) {
     val context = appContext
     val workspaceManager = remember { WorkspaceManager(context) }
@@ -179,6 +193,7 @@ private fun HumzaCareerApp(
     val database = remember(activeWorkspaceId) { CareerDatabase(context, activeWorkspaceId) }
     val secretStore = remember(activeWorkspaceId) { SecretStore(context, activeWorkspaceId) }
     val accountRepository = remember(activeWorkspaceId) { HcoAccountRepository(context, activeWorkspaceId) }
+    val youth4workRepository = remember(activeWorkspaceId) { Youth4workAccountRepository(context, activeWorkspaceId) }
     val scope = rememberCoroutineScope()
     val hapticView = (context as? ComponentActivity)?.window?.decorView
 
@@ -231,6 +246,23 @@ private fun HumzaCareerApp(
     }
 
     LaunchedEffect(activeWorkspaceId, refreshTick, workspaceLocked) { if (!workspaceLocked) reload() }
+
+    LaunchedEffect(youth4workCallback, activeWorkspaceId, workspaceLocked) {
+        if (youth4workCallback.isNotBlank() && !workspaceLocked) {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    youth4workRepository.completeAuthorizationCallback(youth4workCallback)
+                }
+            }
+            android.widget.Toast.makeText(
+                context,
+                result.getOrElse { it.message ?: "Youth4work sign-in could not be completed." },
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            refreshTick++
+            onYouth4workCallbackConsumed()
+        }
+    }
 
     val runAi: (String, (String) -> Unit) -> Unit = { prompt, callback ->
         scope.launch {
@@ -298,6 +330,7 @@ private fun HumzaCareerApp(
                 )
                 MainTab.DISCOVER -> DiscoverScreen(
                     prefs = prefs,
+                    youth4workRepository = youth4workRepository,
                     opportunities = opportunities,
                     sharedText = sharedText,
                     onShareConsumed = onShareConsumed,
@@ -378,6 +411,9 @@ private fun HumzaCareerApp(
                     opportunities = opportunities,
                     secretStore = secretStore,
                     accountRepository = accountRepository,
+                    youth4workRepository = youth4workRepository,
+                    youth4workConnectionVersion = refreshTick,
+                    onOpenYouth4workAuthorization = { url -> openUrl(context, url) },
                     onCloudSync = {
                         scope.launch {
                             val result = runCatching {
@@ -726,6 +762,7 @@ private fun DailyStep(number: String, title: String, description: String) {
 @Composable
 private fun DiscoverScreen(
     prefs: android.content.SharedPreferences,
+    youth4workRepository: Youth4workAccountRepository,
     opportunities: List<Opportunity>,
     sharedText: String,
     onShareConsumed: () -> Unit,
@@ -737,6 +774,7 @@ private fun DiscoverScreen(
 ) {
     CareerBoardHub(
         prefs = prefs,
+        youth4workRepository = youth4workRepository,
         opportunities = opportunities,
         sharedText = sharedText,
         onShareConsumed = onShareConsumed,
@@ -1531,6 +1569,9 @@ private fun SettingsScreen(
     opportunities: List<Opportunity>,
     secretStore: SecretStore,
     accountRepository: HcoAccountRepository,
+    youth4workRepository: Youth4workAccountRepository,
+    youth4workConnectionVersion: Int,
+    onOpenYouth4workAuthorization: (String) -> Unit,
     onCloudSync: () -> Unit,
     themeMode: String,
     onThemeChange: (String) -> Unit,
@@ -1628,6 +1669,13 @@ private fun SettingsScreen(
             }
             item {
                 AccountCloudCard(repository = accountRepository, onSync = onCloudSync)
+            }
+            item {
+                Youth4workAccountCard(
+                    repository = youth4workRepository,
+                    connectionVersion = youth4workConnectionVersion,
+                    onOpenAuthorization = onOpenYouth4workAuthorization
+                )
             }
             item {
                 SettingsSection("APPLICATION ASSISTANT", "Guided automation and user-approved handoff", Icons.Filled.AutoAwesome) {
