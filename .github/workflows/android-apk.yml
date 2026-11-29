@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - "release/**"
     paths:
       - "SOURCE_PART_*.txt"
       - "SOURCE_ARCHIVE_SHA256.txt"
