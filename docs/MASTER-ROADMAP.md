@@ -4,7 +4,7 @@
 **Creator credit:** Made by Humza Warsi (Kryptic Slade) ✨✨  
 **Release lane:** release/3.0-security-multiuser  
 **Android version target:** 3.0.0 (versionCode 5)  
-**Status:** Development release branch; CI and device validation are release gates.
+**Status:** Phase 3 source, backend and CI are in place; physical-device, account-isolation and provider validation remain release gates.
 
 HCO is an offline-first Android career workspace. A feature is not complete merely because a screen or button exists: its behavior must be implemented, tested, and accurately described. This document separates source-level capabilities from release acceptance.
 
@@ -87,16 +87,17 @@ HCO is an offline-first Android career workspace. A feature is not complete mere
 - LinkedIn Apply Connect is limited to approved partners and Indeed Apply is an employer/ATS integration, not an open candidate OAuth permission.
 - HCO's direct Youth4work apply is one job per action and requires a separate user confirmation; the provider documents a cap of 25 applications per rolling 24 hours.
 - The separate Youth4work native auto-apply setting may let the provider apply using its own profile matching, so HCO presents its own confirmation before enabling or disabling it. This does not grant access to other platforms.
-- Select the HCO-owned Supabase project; do not reuse the PTJ project or another app's database without owner confirmation.
-- Apply `supabase/migrations/20261129_hco_phase3_multiuser.sql` in the selected project's SQL Editor.
-- Add `HCO_SUPABASE_URL` and `HCO_SUPABASE_ANON_KEY` to ignored local.properties or the build environment. Use only the public anon/publishable key; never embed a service-role key.
-- Confirm Supabase email verification and password-reset settings.
+- Dedicated `HCO-MAIN` Supabase project is provisioned in Mumbai region (`ap-south-1`); the PTJ project remains separate. The previously empty `PERFECTISM` project is paused (not deleted) to respect the Free-plan two-active-project limit.
+- Both migrations are applied: `hco_phase3_multiuser` and `hco_phase3_rls_initplan_fix`. The two public tables have RLS enabled, per-user ownership policies, and anonymous table privileges revoked.
+- The Android build defaults to HCO-MAIN's URL and public publishable key. Local override properties are `HCO_SUPABASE_URL` and `HCO_SUPABASE_PUBLISHABLE_KEY`. Never embed a secret/service-role key.
+- Security advisor reports no findings. Performance advisor's remaining notes are unused-index informational notices before any production traffic.
+- Confirm Supabase email verification and password-reset settings; create a real test user before production use.
 - Test RLS using two accounts: each must be unable to read, update or delete the other's data.
 - Test two-device sync, tombstones, concurrent edits, token refresh, offline recovery and sign-out.
 - Test Youth4work OAuth, granted scopes, selected-resume upload, native auto-apply enable/disable, job search, one approved application and provider-history sync using the owner's own account.
 - Workspace export/recovery, encrypted full-device backup and account deletion/recovery are not completed.
 
-**Exit gate:** CI tests, Android Lint and APK assembly pass; SQL is applied by the owner; two-account RLS and two-device tests pass; provider OAuth/apply has been tested; no high-severity security issue remains.
+**Exit gate:** CI tests, Android Lint and APK verification pass (run #131 currently green); SQL and RLS are live; two-account RLS and two-device tests pass; provider OAuth/apply has been tested; no high-severity security issue remains.
 
 ## Phase 4 — Quality assurance and public release
 
