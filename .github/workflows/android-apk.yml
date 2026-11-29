@@ -43,6 +43,17 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/hco-source"
           unzip -q HUMZA-CAREER-OS-ANDROID-SOURCE.zip -d "$RUNNER_TEMP/hco-source"
+          if [[ -f "$GITHUB_WORKSPACE/HumzaCareerOS/settings.gradle.kts" ]]; then
+            rsync -a --delete \
+              --exclude='.gradle/' \
+              --exclude='build/' \
+              --exclude='.idea/' \
+              --exclude='local.properties' \
+              "$GITHUB_WORKSPACE/HumzaCareerOS/" "$RUNNER_TEMP/hco-source/HumzaCareerOS/"
+            echo "Using the browsable repository source tree as the active build input."
+          else
+            echo "No browsable source tree yet; using the integrity-verified source archive for bootstrap."
+          fi
           test -f "$RUNNER_TEMP/hco-source/HumzaCareerOS/settings.gradle.kts"
           test -f "$RUNNER_TEMP/hco-source/HumzaCareerOS/app/build.gradle.kts"
           chmod +x "$RUNNER_TEMP/hco-source/HumzaCareerOS/gradlew" || true
