@@ -18,8 +18,10 @@
 - Updated the HCO 2.0 roadmap and feature-status documentation.
 
 ## Capabilities that remain limited
-- Job sources are supported public Greenhouse, Lever and Ashby boards, user-configured RSS feeds, manual imports and external portal handoff.
-- Direct job-portal submission integrations are not present.
+- Job discovery now includes public Youth4work, Jobicy, Remotive and Remote OK feeds, saved Greenhouse / Lever / Ashby boards, RSS and manual/share imports; it is not a complete index of the internet.
+- HCO has a platform permissions and account-setup guide for LinkedIn, Indeed India, Naukri, Internshala, Foundit and Wellfound.
+- A connected Youth4work account supports explicit per-job submission, application-history sync, user-selected resume upload and a separately confirmed provider-native auto-apply setting.
+- Direct submission to other candidate portals is not implemented. Greenhouse, Lever and Ashby submission endpoints require employer-side API credentials; LinkedIn Apply Connect is partner-restricted and Indeed Apply is an employer/ATS integration.
 - Android Autofill supports standard name, email and phone fields where the target form exposes compatible hints and the user enables HCO.
 - Email intelligence is user-pasted/shared text; no inbox connection is present.
 - Company signals do not independently verify an employer or recruiter.
@@ -36,8 +38,10 @@
 The earlier 1.1.0 build (versionCode 2) passed its recorded baseline CI with eight tests, Android Lint and debug APK assembly. That historical success does not verify the 2.0.0 source changes in the active release branch.
 
 ## Immediate release checks
-1. Inspect the latest GitHub Actions run for release/2.0-launch-edition.
-2. Repair every compile or unit-test failure.
-3. Review Lint output and security/privacy findings.
-4. Install the resulting APK on a physical Android phone and complete the smoke checklist.
-5. Keep the build debug-signed until the owner safely configures a production signing key.
+1. Inspect the latest GitHub Actions run for release/3.0-security-multiuser.
+2. Repair every compile, test or Lint failure.
+3. Choose the intended HCO Supabase project, apply the RLS migration and configure the public project URL and publishable key.
+4. Run two-account isolation tests and two-device sync tests.
+5. Test Youth4work OAuth, permissions, resume upload, provider-native auto-apply toggle, one-job approval and application-history sync on a real device.
+6. Install the resulting APK on a physical Android phone and complete the smoke checklist.
+7. Keep the build debug-signed until the owner safely configures a production signing key.
