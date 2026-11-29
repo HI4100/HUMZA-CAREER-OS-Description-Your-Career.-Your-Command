@@ -43,6 +43,10 @@ The following remain roadmap work and must not be treated as available features:
 
 Automatic application submission is not enabled by this baseline. Any future submission feature must require explicit user authorization and report only confirmed outcomes.
 
+## Roadmap
+
+See [`docs/MASTER-ROADMAP.md`](docs/MASTER-ROADMAP.md) for the phased plan, feature boundaries and release gates beyond the 1.1 foundation.
+
 ## Build and signing status
 
 The first CI run is the verification gate. An APK is considered built only after GitHub Actions completes successfully and the APK is present and signature-verified in the run artifact. The initial CI output is a **debug-signed APK**, not a production release.
