@@ -89,6 +89,12 @@ fun Youth4workAccountCard(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
+                    "Granted access: " + repository.connectionPermissions(),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
                     "HCO uses the provider's OAuth permission. Your password is entered only on Youth4work's sign-in page. Each application is a separate action; this does not enable bulk applications.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
