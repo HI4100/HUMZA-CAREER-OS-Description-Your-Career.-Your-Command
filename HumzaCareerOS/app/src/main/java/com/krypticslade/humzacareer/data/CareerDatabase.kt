@@ -37,7 +37,7 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
         db.execSQL("CREATE INDEX idx_opportunities_status ON opportunities(status)")
         db.execSQL("CREATE INDEX idx_opportunities_company_role ON opportunities(company, role)")
         db.execSQL("CREATE UNIQUE INDEX idx_opportunities_sync_id ON opportunities(syncId)")
-        db.execSQL("CREATE UNIQUE INDEX idx_opportunities_url ON opportunities(url) WHERE url <> ''")
+        db.execSQL("CREATE UNIQUE INDEX idx_opportunities_url ON opportunities(url) WHERE url <> '' AND deletedAt = 0")
         createActivityLog(db)
         createInterviewTable(db)
     }
@@ -60,6 +60,8 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_opportunities_sync_id ON opportunities(syncId)")
         }
         if (oldVersion < 4) createInterviewTable(db)
+        db.execSQL("DROP INDEX IF EXISTS idx_opportunities_url")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_opportunities_url ON opportunities(url) WHERE url <> '' AND deletedAt = 0")
     }
 
     private fun createInterviewTable(db: SQLiteDatabase) {
@@ -238,6 +240,45 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
     @Synchronized
     fun dueFollowUps(todayIso: String): List<Opportunity> = getAll().filter {
         it.nextFollowUp.isNotBlank() && it.nextFollowUp <= todayIso && it.status !in listOf("Offer", "Rejected", "Withdrawn")
+    }
+
+    @Synchronized
+    fun recordConfirmedProviderApplication(item: Opportunity): Long {
+        require(item.url.startsWith("https://")) { "A confirmed application must retain its official provider URL." }
+        val db = writableDatabase
+        val existing = db.query(
+            "opportunities", null, "url = ?", arrayOf(item.url), null, null, null
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.toOpportunity() else null }
+        val currentStatus = existing?.status.orEmpty()
+        val preserveProgress = currentStatus in setOf("Interview", "Offer", "Rejected", "Withdrawn")
+        val confirmed = item.copy(
+            id = existing?.id ?: 0,
+            syncId = existing?.syncId?.ifBlank { item.syncId } ?: item.syncId,
+            status = if (preserveProgress) currentStatus else "Submitted",
+            confirmation = item.confirmation.ifBlank { "Provider application list confirms submission." },
+            deletedAt = 0,
+            createdAt = existing?.createdAt ?: item.createdAt,
+            updatedAt = System.currentTimeMillis()
+        )
+        if (existing == null) {
+            val id = db.insertWithOnConflict(
+                "opportunities", null, confirmed.toValues(confirmed.updatedAt), SQLiteDatabase.CONFLICT_IGNORE
+            )
+            if (id > 0) logEvent(db, id, "Provider application synced", confirmed.company + " · " + confirmed.role)
+            return id
+        }
+        val values = confirmed.toValues(confirmed.updatedAt).apply { remove("createdAt") }
+        val changed = db.update(
+            "opportunities", values, "id = ?", arrayOf(existing.id.toString())
+        )
+        if (changed > 0) {
+            logEvent(
+                db, existing.id,
+                "Provider application reconciled",
+                existing.status + " → " + confirmed.status
+            )
+        }
+        return if (changed > 0) existing.id else 0
     }
 
     @Synchronized
