@@ -1,5 +1,13 @@
 package com.krypticslade.humzacareer.ui
 
+import android.net.Uri
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.text.style.TextOverflow
+import com.krypticslade.humzacareer.resume.ResumeScanner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
 import android.content.Intent
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -125,207 +133,309 @@ fun HcoOnboardingScreen(
     initialName: String,
     onComplete: (Map<String, String>) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var page by remember { mutableIntStateOf(0) }
     var name by remember { mutableStateOf(initialName) }
     var age by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
-    var roles by remember { mutableStateOf(emptySet<String>()) }
-    var workMode by remember { mutableStateOf("Hybrid / Remote / On-site") }
+    var summary by remember { mutableStateOf("") }
     var education by remember { mutableStateOf("") }
     var experience by remember { mutableStateOf("") }
     var skills by remember { mutableStateOf("") }
+    var roles by remember { mutableStateOf(emptySet<String>()) }
+    var workMode by remember { mutableStateOf("Any work mode") }
+    var employmentType by remember { mutableStateOf("Internship") }
+    var salaryRange by remember { mutableStateOf("Flexible") }
     var resumeChoice by remember { mutableStateOf("Create a new resume") }
     var resumeText by remember { mutableStateOf("") }
-    val roleOptions = listOf("Data Analyst", "Business Analyst", "Power BI / BI", "Software QA", "AI Operations", "Developer", "Other")
-
-    val context = LocalContext.current
     var resumeFilePath by remember { mutableStateOf("") }
     var resumeFileName by remember { mutableStateOf("") }
     var resumeFileMime by remember { mutableStateOf("") }
-    var resumeFileMessage by remember { mutableStateOf("") }
-    val resumeFilePicker = rememberLauncherForActivityResult(
+    var scanMessage by remember { mutableStateOf("") }
+    var scanWarnings by remember { mutableStateOf(emptyList<String>()) }
+    var scanBusy by remember { mutableStateOf(false) }
+    var editDetails by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+    val roleOptions = listOf("Data Analyst", "Business Analyst", "Power BI / BI", "Software QA", "AI Operations", "Developer", "Other")
+    val pageTitles = listOf("Your resume", "Review details", "Target roles", "Work preferences")
+
+    val resumePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
+    ) { uri: Uri? ->
         if (uri != null) {
-            var localCopy: File? = null
-            runCatching {
-                val cursor = context.contentResolver.query(
-                    uri,
-                    arrayOf(OpenableColumns.DISPLAY_NAME),
-                    null,
-                    null,
-                    null
-                )
-                val displayName = cursor?.use {
-                    if (it.moveToFirst()) it.getString(0) else null
-                } ?: "Resume document"
-                val mime = context.contentResolver.getType(uri).orEmpty()
-                val extension = displayName.substringAfterLast('.', "").lowercase()
-                    .filter { it.isLetterOrDigit() }.take(8)
-                val resumeDirectory = File(context.filesDir, "resumes")
-                if (!resumeDirectory.exists() && !resumeDirectory.mkdirs()) {
-                    error("Could not create the private resume folder.")
-                }
-                val destination = File(
-                    resumeDirectory,
-                    "resume_${UUID.randomUUID()}" + if (extension.isBlank()) "" else ".$extension"
-                )
-                localCopy = destination
-                val source = context.contentResolver.openInputStream(uri)
-                    ?: error("The selected document could not be opened.")
-                var totalBytes = 0L
-                source.use { input ->
-                    destination.outputStream().use { output ->
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            totalBytes += count
-                            require(totalBytes <= 10L * 1024L * 1024L) {
-                                "Resume files must be 10 MB or smaller."
-                            }
-                            output.write(buffer, 0, count)
+            scope.launch {
+                scanBusy = true
+                scanMessage = "Reading your resume on this device…"
+                errorMessage = ""
+                var importedFile: File? = null
+                try {
+                    val copied = withContext(Dispatchers.IO) {
+                        val cursor = context.contentResolver.query(
+                            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                        )
+                        val displayName = cursor?.use {
+                            if (it.moveToFirst()) it.getString(0) else null
+                        } ?: "Resume"
+                        val extension = displayName.substringAfterLast('.', "").lowercase()
+                            .filter { it.isLetterOrDigit() }.take(8)
+                        val directory = File(context.filesDir, "resumes")
+                        if (!directory.exists() && !directory.mkdirs()) {
+                            error("HCO could not create private resume storage.")
                         }
+                        val destination = File(
+                            directory,
+                            "resume_${UUID.randomUUID()}" + if (extension.isBlank()) "" else ".$extension"
+                        )
+                        importedFile = destination
+                        var copiedBytes = 0L
+                        val input = context.contentResolver.openInputStream(uri)
+                            ?: error("The selected document could not be opened.")
+                        try {
+                            input.use { inputStream ->
+                                destination.outputStream().use { output ->
+                                    val buffer = ByteArray(8192)
+                                    while (true) {
+                                        val count = inputStream.read(buffer)
+                                        if (count < 0) break
+                                        copiedBytes += count
+                                        require(copiedBytes <= 10L * 1024L * 1024L) {
+                                            "Resume files must be 10 MB or smaller."
+                                        }
+                                        output.write(buffer, 0, count)
+                                    }
+                                }
+                            }
+                        } catch (failure: Exception) {
+                            destination.delete()
+                            throw failure
+                        }
+                        Triple(destination, displayName, context.contentResolver.getType(uri).orEmpty())
                     }
+                    val parsed = ResumeScanner.scan(copied.first)
+                    resumeFilePath = copied.first.absolutePath
+                    resumeFileName = copied.second
+                    resumeFileMime = copied.third
+                    resumeChoice = "I already have a resume"
+                    resumeText = parsed.rawText
+                    if (parsed.fullName.isNotBlank()) name = parsed.fullName
+                    if (parsed.email.isNotBlank()) email = parsed.email
+                    if (parsed.phone.isNotBlank()) phone = parsed.phone
+                    if (parsed.location.isNotBlank()) location = parsed.location
+                    if (parsed.summary.isNotBlank()) summary = parsed.summary
+                    if (parsed.education.isNotBlank()) education = parsed.education
+                    if (parsed.experience.isNotBlank()) experience = parsed.experience
+                    if (parsed.skills.isNotBlank()) skills = parsed.skills
+                    scanWarnings = parsed.warnings
+                    scanMessage = "Resume scanned. We found ${parsed.detectedSkills.size} recognizable skills. Review the details before continuing."
+                    editDetails = false
+                    page = 1
+                } catch (failure: Exception) {
+                    importedFile?.delete()
+                    errorMessage = failure.message ?: "HCO could not read this resume."
+                    scanMessage = ""
+                } finally {
+                    scanBusy = false
                 }
-                val importedText = if (mime == "text/plain" || extension == "txt") {
-                    destination.reader().use { it.readText().take(100_000) }
-                } else ""
-                resumeFilePath = destination.absolutePath
-                resumeFileName = displayName
-                resumeFileMime = mime
-                if (importedText.isNotBlank()) resumeText = importedText
-                resumeFileMessage = if (importedText.isNotBlank()) {
-                    "Text imported locally. Review it before using it."
-                } else {
-                    "A private copy is saved in HCO. PDF/DOCX text extraction is not active yet; complete the resume fields manually for now."
-                }
-            }.onFailure {
-                localCopy?.delete()
-                resumeFileMessage = "Could not import this file: ${it.message ?: "unsupported document"}"
             }
         }
     }
 
     Column(
-        Modifier.fillMaxSize().background(Ink).padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxSize().background(Ink).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("LET'S SET UP YOUR CAREER SPACE", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.1.sp)
+        Text("LET'S SET UP YOUR CAREER SPACE", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.1.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Step ${page + 1} of 4", color = TextMuted, fontSize = 11.sp)
-            Text(listOf("About you", "Your direction", "Your background", "Resume setup")[page], color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text("Step ${page + 1} of 4", color = TextMuted, fontSize = 13.sp)
+            Text(pageTitles[page], color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         LinearProgressIndicator(
             progress = { (page + 1) / 4f },
-            modifier = Modifier.fillMaxWidth().height(5.dp),
+            modifier = Modifier.fillMaxWidth().height(6.dp),
             color = Emerald,
             trackColor = PanelSoft
         )
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             when (page) {
                 0 -> {
-                    Text("First, what should we call you?", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("These details stay in this workspace and help personalize your career dashboard.", color = TextMuted, fontSize = 12.sp)
-                    HcoInput(name, { name = it }, "Full name")
-                    HcoInput(age, { age = it }, "Age", keyboard = KeyboardType.Number)
-                    HcoInput(location, { location = it }, "Current city / preferred location")
+                    Text("Start with your resume.", color = TextPrimary, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
+                    Text("HCO scans it on your device and fills your career profile. You review everything before saving.", color = TextMuted, fontSize = 15.sp, lineHeight = 21.sp)
+                    Surface(color = Panel, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, AccentBorder)) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            BrandGlyph()
+                            Text("UPLOAD & SCAN", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text("PDF · DOCX · TXT · JPG · PNG · WEBP", color = TextMuted, fontSize = 12.sp)
+                            Button(
+                                onClick = {
+                                    resumePicker.launch(arrayOf(
+                                        "application/pdf",
+                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                        "text/plain", "image/jpeg", "image/png", "image/webp"
+                                    ))
+                                },
+                                enabled = !scanBusy,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                if (scanBusy) {
+                                    CircularProgressIndicator(Modifier.size(20.dp), color = OnAccent, strokeWidth = 2.dp)
+                                    Spacer(Modifier.size(10.dp))
+                                }
+                                Text(if (scanBusy) "Scanning resume…" else "Upload my resume", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            }
+                            if (scanBusy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Emerald, trackColor = PanelSoft)
+                            if (scanMessage.isNotBlank()) Text(scanMessage, color = Emerald, fontSize = 13.sp, lineHeight = 18.sp)
+                            if (errorMessage.isNotBlank()) Text(errorMessage, color = RedSoft, fontSize = 13.sp, lineHeight = 18.sp)
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.weight(1f))
+                        Text("Don't have a resume?", color = TextMuted, fontSize = 13.sp)
+                        TextButton(
+                            onClick = {
+                                resumeChoice = "Create a new resume"
+                                editDetails = true
+                                page = 1
+                            },
+                            enabled = !scanBusy
+                        ) { Text("Build one instead", color = Emerald, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    Text("Your file is copied to HCO's private app storage. Resume text is processed locally by the scanner.", color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
                 }
                 1 -> {
-                    Text("What are you looking for?", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("Choose every role that genuinely interests you. You can edit this later.", color = TextMuted, fontSize = 12.sp)
-                    roleOptions.chunked(2).forEach { group ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            group.forEach { role ->
-                                FilterChip(
-                                    selected = role in roles,
-                                    onClick = { roles = if (role in roles) roles - role else roles + role },
-                                    label = { Text(role, fontSize = 10.sp) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = AccentSurface,
-                                        selectedLabelColor = Emerald,
-                                        labelColor = TextMuted
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(
-                                        enabled = true,
-                                        selected = role in roles,
-                                        borderColor = Line,
-                                        selectedBorderColor = AccentBorder
-                                    )
-                                )
+                    Text(
+                        if (resumeChoice == "I already have a resume") "Here's what HCO found." else "Let's build your profile.",
+                        color = TextPrimary, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (resumeChoice == "I already have a resume") "Check the extracted details. Scanning can miss or misread text, so correct anything that needs fixing." else "Add only the details you want included. You can complete the rest later.",
+                        color = TextMuted, fontSize = 14.sp, lineHeight = 20.sp
+                    )
+                    if (resumeFileName.isNotBlank()) {
+                        Surface(color = AccentSurface, shape = RoundedCornerShape(14.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(androidx.compose.material.icons.Icons.Filled.CheckCircle, null, tint = Emerald)
+                                Spacer(Modifier.width(9.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(resumeFileName, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("Scanned locally · saved privately", color = Emerald, fontSize = 11.sp)
+                                }
                             }
                         }
                     }
-                    Text("Preferred work mode", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    listOf("Remote", "Hybrid", "On-site", "Hybrid / Remote / On-site").forEach { mode ->
-                        FilterChip(
-                            selected = workMode == mode,
-                            onClick = { workMode = mode },
-                            label = { Text(mode, fontSize = 10.sp) }
-                        )
+                    Button(
+                        onClick = { editDetails = !editDetails },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (editDetails) PanelSoft else Emerald,
+                            contentColor = if (editDetails) TextPrimary else OnAccent
+                        ),
+                        shape = RoundedCornerShape(13.dp)
+                    ) { Text(if (editDetails) "Hide editing" else "Edit extracted details", fontSize = 13.sp) }
+                    if (editDetails) {
+                        HcoInput(name, { name = it }, "Full name")
+                        HcoInput(email, { email = it }, "Email address", keyboard = KeyboardType.Email)
+                        HcoInput(phone, { phone = it }, "Phone number", keyboard = KeyboardType.Phone)
+                        HcoInput(location, { location = it }, "Preferred location")
+                        HcoInput(education, { education = it }, "Education", minLines = 2)
+                        HcoInput(experience, { experience = it }, "Experience and projects", minLines = 3)
+                        HcoInput(skills, { skills = it }, "Skills", minLines = 3)
+                        HcoInput(summary, { summary = it }, "Professional summary", minLines = 3)
+                    } else {
+                        listOf(
+                            "Name" to name, "Email" to email, "Phone" to phone,
+                            "Location" to location, "Education" to education,
+                            "Experience" to experience, "Skills" to skills
+                        ).forEach { (label, value) ->
+                            Surface(color = Panel, shape = RoundedCornerShape(13.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(label.uppercase(Locale.ROOT), color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(value.ifBlank { "Not detected — tap Edit extracted details" }, color = TextPrimary, fontSize = 14.sp, lineHeight = 19.sp)
+                                }
+                            }
+                        }
+                    }
+                    if (scanWarnings.isNotEmpty()) {
+                        Surface(color = WarningSurface, shape = RoundedCornerShape(13.dp)) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("PLEASE REVIEW", color = Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                scanWarnings.forEach { warning ->
+                                    Text("• $warning", color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
+                                }
+                            }
+                        }
                     }
                 }
                 2 -> {
-                    Text("Tell us about your background", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("Keep it truthful. You can leave anything blank and complete it in Career Studio.", color = TextMuted, fontSize = 12.sp)
-                    HcoInput(education, { education = it }, "Education / qualification", minLines = 2)
-                    HcoInput(experience, { experience = it }, "Experience, internship or practical work", minLines = 3)
-                    HcoInput(skills, { skills = it }, "Skills you can demonstrate", minLines = 3)
+                    Text("What kind of role do you want?", color = TextPrimary, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+                    Text("Tap the roles that fit your goals. You can select more than one.", color = TextMuted, fontSize = 14.sp, lineHeight = 20.sp)
+                    roleOptions.forEach { role ->
+                        val selected = role in roles
+                        OutlinedButton(
+                            onClick = { roles = if (selected) roles - role else roles + role },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Emerald else Line),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (selected) AccentSurface else Panel,
+                                contentColor = if (selected) Emerald else TextPrimary
+                            ),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(role, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                if (selected) Icon(androidx.compose.material.icons.Icons.Filled.CheckCircle, null, tint = Emerald)
+                            }
+                        }
+                    }
+                    if (roles.isEmpty()) Text("You can skip this and choose roles later in Settings.", color = TextMuted, fontSize = 12.sp)
                 }
                 else -> {
-                    Text("Let's prepare your resume", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("Have a resume already? We can store its text as a reference. Otherwise, Career Studio will open a structured resume builder.", color = TextMuted, fontSize = 12.sp)
-                    listOf("I already have a resume", "Create a new resume").forEach { choice ->
-                        FilterChip(
-                            selected = resumeChoice == choice,
-                            onClick = { resumeChoice = choice },
-                            label = { Text(choice, fontSize = 11.sp) }
-                        )
-                    }
-                    if (resumeChoice == "I already have a resume") {
+                    Text("Set your search preferences.", color = TextPrimary, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+                    Text("Use quick choices to shape your job feed. You can adjust them anytime.", color = TextMuted, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text("WORK MODE", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    listOf("Any work mode", "Remote", "Hybrid", "On-site").forEach { option ->
                         OutlinedButton(
-                            onClick = {
-                                resumeFilePicker.launch(
-                                    arrayOf(
-                                        "application/pdf",
-                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                        "application/msword",
-                                        "text/plain"
-                                    )
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Emerald)
-                        ) { Text(if (resumeFileName.isBlank()) "Choose PDF / DOCX / TXT resume" else "Replace resume file", color = Emerald) }
-                        if (resumeFileName.isNotBlank()) {
-                            Text("Attached: $resumeFileName", color = TextPrimary, fontSize = 11.sp)
-                        }
-                        if (resumeFileMessage.isNotBlank()) Text(resumeFileMessage, color = TextMuted, fontSize = 10.sp)
-                        HcoInput(resumeText, { resumeText = it }, "Paste / edit resume text (optional)", minLines = 5)
-                        Text("HCO copies the selected document into private app storage. Text files are imported directly; PDF/DOCX files remain attached for manual review.", color = TextMuted, fontSize = 10.sp)
-                    } else {
-                        Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
-                            Text(
-                                "We'll prefill your name, education, location and skills in a new editable resume. You can add projects, experience and contact details before exporting.",
-                                Modifier.padding(13.dp),
-                                color = TextMuted,
-                                fontSize = 11.sp
-                            )
-                        }
+                            onClick = { workMode = option },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (workMode == option) Emerald else Line),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (workMode == option) AccentSurface else Panel,
+                                contentColor = TextPrimary
+                            ),
+                            shape = RoundedCornerShape(13.dp)
+                        ) { Text(option, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                     }
+                    Text("EMPLOYMENT TYPE", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    listOf("Internship", "Entry-level", "Part-time", "Full-time").forEach { option ->
+                        FilterChip(selected = employmentType == option, onClick = { employmentType = option }, label = { Text(option, fontSize = 13.sp) })
+                    }
+                    Text("STIPEND / SALARY", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    listOf("Flexible", "Unpaid / for credit", "₹5k–₹10k", "₹10k–₹20k", "₹20k+").forEach { option ->
+                        FilterChip(selected = salaryRange == option, onClick = { salaryRange = option }, label = { Text(option, fontSize = 13.sp) })
+                    }
+                    Text("Your selected roles: ${roles.ifEmpty { setOf("Not selected") }.sorted().joinToString(", ")}", color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
                 }
             }
         }
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (page > 0) {
-                Button(
+                OutlinedButton(
                     onClick = { page-- },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = TextPrimary)
-                ) { Text("Back") }
+                    modifier = Modifier.weight(1f).heightIn(min = 54.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Line),
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text("Back", fontSize = 14.sp) }
             }
             Button(
                 onClick = {
@@ -333,12 +443,17 @@ fun HcoOnboardingScreen(
                         mapOf(
                             "name" to name.trim(),
                             "age" to age.trim(),
+                            "email" to email.trim(),
+                            "phone" to phone.trim(),
                             "location" to location.trim(),
-                            "roles" to roles.joinToString(", "),
+                            "roles" to roles.sorted().joinToString(", "),
                             "work_mode" to workMode,
+                            "employment_type" to employmentType,
+                            "salary_range" to salaryRange,
                             "education" to education.trim(),
                             "experience" to experience.trim(),
                             "skills" to skills.trim(),
+                            "summary" to summary.trim(),
                             "resume_choice" to resumeChoice,
                             "resume_text" to resumeText.trim(),
                             "resume_file_path" to resumeFilePath,
@@ -347,16 +462,15 @@ fun HcoOnboardingScreen(
                         )
                     )
                 },
-                enabled = if (page == 0) name.isNotBlank() && (age.isBlank() || age.toIntOrNull() in 13..100) else if (page == 1) roles.isNotEmpty() else true,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent)
-            ) { Text(if (page == 3) "Finish setup" else "Continue", fontWeight = FontWeight.Bold) }
+                enabled = page > 0 && !scanBusy,
+                modifier = Modifier.weight(1f).heightIn(min = 54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = OnAccent),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(if (page == 3) "Finish setup" else "Continue", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
         }
-        Text(
-            "You can change these details, appearance and preferences in Settings.",
-            color = TextMuted,
-            fontSize = 9.sp
-        )
+        Text("No resume? Choose Build one instead. You can edit your profile and resume later.", color = TextMuted, fontSize = 11.sp)
     }
 }
 
@@ -373,6 +487,7 @@ private fun HcoInput(
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(label) },
+        textStyle = MaterialTheme.typography.bodyLarge,
         minLines = minLines,
         shape = RoundedCornerShape(13.dp),
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
