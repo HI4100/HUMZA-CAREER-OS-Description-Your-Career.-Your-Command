@@ -203,7 +203,7 @@ private fun HumzaCareerApp(
     }
     val preferredLocation = prefs.getString("profile_location", "").orEmpty()
     val preferredEmployment = prefs.getString("profile_employment_type", "Internship") ?: "Internship"
-    val applyAssistantEnabled = prefs.getBoolean("auto_apply_enabled", false)
+    var applyAssistantEnabled by remember(activeWorkspaceId) { mutableStateOf(prefs.getBoolean("auto_apply_enabled", false)) }
     val resumeProfileLines = remember(activeWorkspaceId, refreshTick) {
         val prefix = if (prefs.getString("resume_analytics_name", "").orEmpty().isNotBlank()) "resume_analytics_" else "resume_qa_"
         fun value(key: String, fallback: String = ""): String =
@@ -379,6 +379,11 @@ private fun HumzaCareerApp(
                     textScale = textScale,
                     onThemeChange = onThemeChanged,
                     onTextScaleChange = onTextScaleChanged,
+                    applyAssistantEnabled = applyAssistantEnabled,
+                    onApplyAssistantChange = { enabled ->
+                        applyAssistantEnabled = enabled
+                        prefs.edit().putBoolean("auto_apply_enabled", enabled).apply()
+                    },
                     workspaceManager = workspaceManager,
                     currentWorkspaceId = activeWorkspaceId,
                     onWorkspaceSwitch = { id ->
@@ -464,6 +469,7 @@ private fun HumzaCareerApp(
                 .putBoolean("auto_apply_prompt_seen", true)
                 .putBoolean("auto_apply_prompt_pending", false)
                 .apply()
+            applyAssistantEnabled = enabled
             showAutoApplyPrompt = false
             if (enabled) selectedTab = MainTab.DISCOVER.name
         }
@@ -1606,6 +1612,8 @@ private fun SettingsScreen(
     textScale: Float,
     onThemeChange: (Boolean) -> Unit,
     onTextScaleChange: (Float) -> Unit,
+    applyAssistantEnabled: Boolean,
+    onApplyAssistantChange: (Boolean) -> Unit,
     workspaceManager: WorkspaceManager,
     currentWorkspaceId: String,
     onWorkspaceSwitch: (String) -> Unit,
@@ -1631,7 +1639,6 @@ private fun SettingsScreen(
     var switchTargetId by remember { mutableStateOf<String?>(null) }
     var workspaceMessage by remember { mutableStateOf("") }
     var workspaceList by remember { mutableStateOf(workspaceManager.list()) }
-    var autoApplyEnabled by remember { mutableStateOf(prefs.getBoolean("auto_apply_enabled", false)) }
     val autoApplyPlatforms = prefs.getStringSet("auto_apply_platforms", emptySet()) ?: emptySet()
 
     var endpoint by remember { mutableStateOf(prefs.getString("ai_endpoint", "https://api.openai.com/v1") ?: "https://api.openai.com/v1") }
@@ -1702,11 +1709,8 @@ private fun SettingsScreen(
                             Text(if (autoApplyEnabled) "Enabled · ready for assisted applications" else "Paused", color = TextMuted, fontSize = 12.sp)
                         }
                         Switch(
-                            checked = autoApplyEnabled,
-                            onCheckedChange = {
-                                autoApplyEnabled = it
-                                prefs.edit().putBoolean("auto_apply_enabled", it).apply()
-                            }
+                            checked = applyAssistantEnabled,
+                            onCheckedChange = onApplyAssistantChange
                         )
                     }
                     Text(
