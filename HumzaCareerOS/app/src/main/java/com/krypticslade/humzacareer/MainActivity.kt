@@ -414,6 +414,21 @@ private fun HumzaCareerApp(
                     youth4workRepository = youth4workRepository,
                     youth4workConnectionVersion = refreshTick,
                     onOpenYouth4workAuthorization = { url -> openUrl(context, url) },
+                    onSyncYouth4workApplications = { providerApplications ->
+                        scope.launch {
+                            val synced = withContext(Dispatchers.IO) {
+                                providerApplications.count {
+                                    database.recordConfirmedProviderApplication(it) > 0
+                                }
+                            }
+                            refreshTick++
+                            android.widget.Toast.makeText(
+                                context,
+                                "$synced verified Youth4work application(s) reconciled to your pipeline.",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    },
                     onCloudSync = {
                         scope.launch {
                             val result = runCatching {
@@ -1572,6 +1587,7 @@ private fun SettingsScreen(
     youth4workRepository: Youth4workAccountRepository,
     youth4workConnectionVersion: Int,
     onOpenYouth4workAuthorization: (String) -> Unit,
+    onSyncYouth4workApplications: (List<Opportunity>) -> Unit,
     onCloudSync: () -> Unit,
     themeMode: String,
     onThemeChange: (String) -> Unit,
@@ -1675,21 +1691,7 @@ private fun SettingsScreen(
                     repository = youth4workRepository,
                     connectionVersion = youth4workConnectionVersion,
                     onOpenAuthorization = onOpenYouth4workAuthorization,
-                    onSyncApplications = { providerApplications ->
-                        scope.launch {
-                            val synced = withContext(Dispatchers.IO) {
-                                providerApplications.count {
-                                    database.recordConfirmedProviderApplication(it) > 0
-                                }
-                            }
-                            refreshTick++
-                            android.widget.Toast.makeText(
-                                context,
-                                "$synced verified Youth4work application(s) reconciled to your pipeline.",
-                                android.widget.Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
+                    onSyncApplications = onSyncYouth4workApplications
                 )
             }
             item {
