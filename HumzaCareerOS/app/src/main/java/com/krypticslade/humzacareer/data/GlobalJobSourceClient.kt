@@ -80,12 +80,15 @@ object GlobalJobSourceClient {
     fun sync(context: Context, workspaceId: String = "owner"): Int {
         val manager = WorkspaceManager(context)
         val prefs = context.getSharedPreferences(manager.preferencesName(workspaceId), Context.MODE_PRIVATE)
+        // Do not import broad, unfiltered job feeds before the candidate completes setup.
+        if (!prefs.getBoolean("onboarding_complete", false)) return 0
         if (!prefs.getBoolean("global_job_discovery_enabled", true)) return 0
 
         val roles = prefs.getString("profile_roles", "").orEmpty()
             .split(',', ';').map { it.trim() }.filter { it.isNotBlank() }
         val skills = prefs.getString("profile_skills", "").orEmpty()
             .split(',', ';', '\n').map { it.trim() }.filter { it.isNotBlank() }
+        if (roles.isEmpty() && skills.isEmpty()) return 0
         val location = prefs.getString("profile_location", "").orEmpty()
         val database = CareerDatabase(context, workspaceId)
         val result = discover(context, roles, skills, location)
@@ -97,9 +100,12 @@ object GlobalJobSourceClient {
     }
 
     fun syncConfiguredSources(context: Context, workspaceId: String = "owner"): Int {
-        var added = sync(context, workspaceId)
         val manager = WorkspaceManager(context)
         val prefs = context.getSharedPreferences(manager.preferencesName(workspaceId), Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("onboarding_complete", false)) return 0
+        if (prefs.getString("profile_roles", "").orEmpty().isBlank() &&
+            prefs.getString("profile_skills", "").orEmpty().isBlank()) return 0
+        var added = sync(context, workspaceId)
         val boards = CareerBoardStore.decode(prefs.getString(CareerBoardStore.PREF_KEY, null))
         val roles = prefs.getString("profile_roles", "").orEmpty()
             .split(',', ';').map { it.trim() }.filter { it.isNotBlank() }
