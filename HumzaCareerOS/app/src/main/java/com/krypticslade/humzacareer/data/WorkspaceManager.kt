@@ -84,6 +84,9 @@ class WorkspaceManager(context: Context) {
         return CareerWorkspace(id, cleanName, true)
     }
 
+    fun requiresPin(id: String): Boolean =
+        list().firstOrNull { it.id == id }?.pinProtected == true
+
     fun verifyPin(id: String, pin: String): Boolean {
         if (id == DEFAULT_ID) return true
         val saltText = prefs.getString(KEY_SALT_PREFIX + id, null) ?: return false
