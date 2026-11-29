@@ -86,7 +86,7 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
             "opportunities", null, opportunity.toValues(now), SQLiteDatabase.CONFLICT_IGNORE
         )
         if (id > 0) logEvent(db, id, "Opportunity added", opportunity.company + " · " + opportunity.role)
-        id
+        return id
     }
 
     @Synchronized
@@ -99,7 +99,7 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
         if (changed > 0 && current.status != opportunity.status) {
             logEvent(writableDatabase, opportunity.id, "Status changed", current.status + " → " + opportunity.status)
         }
-        changed
+        return changed
     }
 
     @Synchronized
@@ -114,7 +114,7 @@ class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOp
         if (changed > 0 && current.status != status) {
             logEvent(writableDatabase, id, "Status changed", current.status + " → " + status)
         }
-        changed
+        return changed
     }
 
     @Synchronized
