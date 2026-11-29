@@ -1,5 +1,7 @@
 package com.krypticslade.humzacareer.data
 
+import java.util.UUID
+
 data class Opportunity(
     val id: Long = 0,
     val company: String,
@@ -21,7 +23,9 @@ data class Opportunity(
     val nextFollowUp: String = "",
     val confirmation: String = "",
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val syncId: String = UUID.randomUUID().toString(),
+    val deletedAt: Long = 0
 )
 
 data class CareerStats(
