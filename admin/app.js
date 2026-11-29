@@ -74,3 +74,15 @@ $("sources").addEventListener("change",async e=>{const c=e.target.closest("input
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["listings","sources","runs","governance"].forEach(t=>$("panel-"+t).classList.toggle("hidden",t!==b.dataset.tab));}));
 supabase.auth.onAuthStateChange(()=>{setTimeout(()=>guard(),0);});
 guard();
+
+$("ingest").addEventListener("click",async()=>{
+ const button=$("ingest");button.disabled=true;button.textContent="Syncing public sources…";
+ try{
+  const {data,error}=await supabase.functions.invoke("hco-ingest-jobs",{body:{}});
+  if(error)throw error;
+  const summary=(data?.sources||[]).map(x=>x.source+": "+x.status+" · "+x.inserted+" new / "+x.updated+" updated").join(" | ");
+  notice(summary||"Feed sync completed; no enabled supported public sources returned.");
+  await loadAll();
+ }catch(e){notice(e.message||"Public feed sync failed.",true);}
+ finally{button.disabled=false;button.textContent="↻ Run public feed sync";}
+});
