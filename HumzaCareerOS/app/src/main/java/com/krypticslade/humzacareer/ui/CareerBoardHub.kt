@@ -515,6 +515,7 @@ private fun JobPreparationDialog(
 ) {
     val context = LocalContext.current
     var draft by remember(item.id) { mutableStateOf(item.coverLetter) }
+    var answersDraft by remember(item.id) { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
@@ -553,10 +554,12 @@ private fun JobPreparationDialog(
                             ". Job description: " + item.description.take(12000) +
                             ". Do not invent experience, metrics, certifications, skills, eligibility or achievements. Use only evidence in the profile. If a detail is missing, omit it. Return only the letter."
                         onAi(prompt) { result ->
-                            draft = result
                             loading = false
-                            message = if (result.startsWith("AI ERROR:")) "Draft unavailable. Check the AI connection in Settings." else "Draft generated. Review and edit it before use."
-                            if (!result.startsWith("AI ERROR:")) {
+                            if (result.startsWith("AI ERROR:")) {
+                                message = "Draft unavailable. Check the AI connection in Settings."
+                            } else {
+                                draft = result
+                                message = "Draft generated. Review and edit it before use."
                                 onUpdate(item.copy(coverLetter = result, status = if (item.status == "Discovered" || item.status == "Shortlisted") "Preparing" else item.status))
                             }
                         }
@@ -593,6 +596,50 @@ private fun JobPreparationDialog(
                         shape = RoundedCornerShape(12.dp)
                     ) { Text("Copy cover letter", color = TextPrimary, fontSize = 15.sp) }
                 }
+                Button(
+                    onClick = {
+                        loading = true
+                        message = "Preparing truthful application answers…"
+                        val prompt = "Prepare concise draft answers for these common application questions: Why are you interested in this role? Which real project or experience is most relevant? What can you contribute in the first month? Candidate profile (user-provided): " +
+                            profileSummary + ". Job: " + item.role + " at " + item.company + ". Description: " + item.description.take(12000) +
+                            ". Do not invent experience, results, qualifications, skills or availability. Use only evidence provided. Label unknown details and provide editable draft answers."
+                        onAi(prompt) { result ->
+                            loading = false
+                            if (result.startsWith("AI ERROR:")) {
+                                message = "Answer pack unavailable. Check the AI connection in Settings."
+                            } else {
+                                answersDraft = result
+                                message = "Answer pack generated. Review every answer before using it."
+                            }
+                        }
+                    },
+                    enabled = !loading && profileSummary.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PanelSoft, contentColor = Emerald),
+                    shape = RoundedCornerShape(13.dp)
+                ) { Text("Generate application answer pack", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                if (answersDraft.isNotBlank()) {
+                    OutlinedTextField(
+                        value = answersDraft,
+                        onValueChange = { answersDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 4,
+                        maxLines = 10,
+                        label = { Text("Review and edit application answers") },
+                        textStyle = androidx.compose.ui.text.TextStyle(color = TextPrimary, fontSize = 15.sp),
+                        colors = careerHubFieldColors()
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HCO application answers", answersDraft))
+                            message = "Application answers copied."
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, Line),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text("Copy application answers", color = TextPrimary, fontSize = 15.sp) }
+                }
                 if (message.isNotBlank()) Text(message, color = if (message.contains("unavailable")) Amber else Emerald, fontSize = 14.sp)
                 Text(
                     "The next step opens the saved HTTPS application URL. HCO does not bypass logins, CAPTCHAs or platform controls, and does not claim a submission happened.",
@@ -604,10 +651,11 @@ private fun JobPreparationDialog(
             Button(
                 onClick = {
                     val note = "HCO preparation completed. Review the official form and personally verify any submission."
+                    val answerNote = if (answersDraft.isNotBlank()) "\nApplication answer pack prepared for review:\n" + answersDraft else ""
                     onUpdate(item.copy(
                         status = "Awaiting Approval",
                         coverLetter = draft,
-                        notes = (item.notes + "\n" + note).trim().take(4000)
+                        notes = (item.notes + "\n" + note + answerNote).trim().take(4000)
                     ))
                     onOpenUrl(item.url)
                     onDismiss()
