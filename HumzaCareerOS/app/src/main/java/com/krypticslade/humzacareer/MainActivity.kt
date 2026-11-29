@@ -1695,6 +1695,9 @@ private fun SettingsScreen(
                 )
             }
             item {
+                PlatformConnectionsCard()
+            }
+            item {
                 SettingsSection("APPLICATION ASSISTANT", "Guided automation and user-approved handoff", Icons.Filled.AutoAwesome) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
