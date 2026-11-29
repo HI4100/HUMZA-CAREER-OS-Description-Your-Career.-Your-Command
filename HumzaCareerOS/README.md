@@ -1,73 +1,78 @@
-# HUMZA CAREER OS
+# HUMZA CAREER OS — HCO 2.0 Launch Edition
 
 **Your Career. Your Command.**  
 **Made by Humza Warsi (Kryptic Slade) ✨✨**
 
-A native Android career-management application, designed for five independent users in the master roadmap, with an offline-first core and phone-only cloud APK compilation.
+HCO is a native Android career workspace with an offline-first local tracker, resume-first onboarding and guided job-application preparation.
 
-## Current source baseline
+## Current release lane
 
-This repository is an initial Android implementation, not yet the complete master product. The current implementation includes:
-
-- Kotlin + Jetpack Compose Android application.
-- Local SQLite opportunity/application tracker.
-- Dashboard with local pipeline metrics.
-- Portal launchers for selected job sources.
-- Manual opportunity entry and editing.
-- Android text Share target for importing job links/descriptions.
-- Rule-based relevance estimates.
-- Conservative risk-language flags.
-- Two resume content tracks: Data Analytics / BI and Software QA / AI Operations.
-- Local PDF resume export.
-- Application statuses, notes and follow-up dates.
-- Explicit submission confirmation gate.
-- Offline interview question bank and skills checklist.
-- Optional public HTTPS RSS/Atom import.
-- WorkManager background sync and local follow-up notifications.
-- CSV tracker export.
-- Optional user-configured OpenAI-compatible AI endpoint, with the API key encrypted using Android Keystore.
-
-See [`FEATURE-STATUS-MASTER.txt`](FEATURE-STATUS-MASTER.txt) for a strict inventory of implemented, partial and future features.
-
-## Phone-only build
-
-The private parent repository owns the active GitHub Actions workflow at `../.github/workflows/android-apk.yml`. From GitHub Mobile, open the parent repository's **Actions** tab, select **HUMZA CAREER OS - Android APK**, and tap **Run workflow** on `main`. After the run succeeds, download the artifact and install `HUMZA-CAREER-OS.apk` from the extracted ZIP.
-
-The canonical Android source is browsable in this folder (`HumzaCareerOS/` in the parent repository). The parent workflow preserves and verifies the original source archive, applies the documented API compatibility fixes, then builds from this editable source tree on subsequent runs. You do not need to create another repository or upload source files manually.
-
-See [`PHONE-ONLY-GUIDE.md`](PHONE-ONLY-GUIDE.md) for the install flow and [`docs/TEST-CHECKLIST.md`](docs/TEST-CHECKLIST.md) for validation.
-
-## Build configuration
-
-- Application ID: `com.krypticslade.humzacareer`
-- Version: `1.1.0` (version code 2)
+- Branch: release/2.0-launch-edition
+- Android version target: 2.0.0 (versionCode 4)
+- Application ID: com.krypticslade.humzacareer
 - Minimum Android: API 26 / Android 8.0
 - Compile / target SDK: 35
 - JDK: 17
-- Android Gradle Plugin: 8.13.2
 - Gradle: 8.13
+- UI: Kotlin + Jetpack Compose
 
-The CI workflow uses Gradle directly after provisioning the pinned Gradle version, so it does not depend on the custom local `gradlew` downloader or a checked-in wrapper JAR.
+This is an active release-development branch. A green CI build and physical-device smoke test are still required before calling the app release-ready.
 
-## Free-cost boundaries
+## Main capabilities in this source branch
 
-The local application does not require a hosted database, web hosting, a paid AI provider or a subscription. The optional AI feature uses a key and endpoint supplied by the individual user; the provider may charge for requests. Optional cloud synchronization is not included in this baseline. GitHub Actions has plan-dependent usage limits and artifact retention policies; check GitHub billing settings and prevent paid overages.
+- Light, Dark and System appearance modes, with white and emerald as the default.
+- Animated welcome flow, dashboard and five primary navigation areas.
+- Resume-first onboarding: import PDF, DOCX or TXT; scan locally; review extracted details; or use guided resume creation.
+- Two editable resume tracks and local PDF export.
+- Job discovery from public Greenhouse, Lever and Ashby boards, configured public RSS feeds, Android share imports, manual entry and portal handoff.
+- Transparent job-match estimates, keyword coverage and conservative risk-language warnings.
+- INR monthly stipend normalization when currency and period are explicit.
+- Company and listing source indicators with unverified warnings.
+- Local application CRM, pipeline stages, notes, follow-ups and evidence-gated submission confirmation.
+- AI-assisted tailored cover letters and common application answer packs, using the user's configured endpoint.
+- Offline interview preparation and skills checklist.
+- Career analytics and local application-email classification with approval before CRM updates.
+- Daily follow-up and near-term deadline reminders.
+- Android Autofill suggestions for compatible standard name, email and phone fields.
+- Local CSV export and isolated local workspaces.
 
-## Job source and auto-apply boundaries
+See FEATURE-STATUS-MASTER.txt for the implemented, limited and not-yet-implemented inventory.
 
-The current baseline supports portal handoff, manual entry, Android text sharing and permitted public RSS/Atom feeds. It does **not** scrape every job portal or submit applications automatically across LinkedIn, Internshala, Naukri or the wider internet.
+## Application assistant boundary
 
-The master architecture calls for modular, permission-aware adapters. Each source must be integrated through an official API, an authorized partner interface, a permitted public feed/page method, or a user-approved browser handoff. CAPTCHA, login protections, platform restrictions and anti-bot controls must not be bypassed. A submission is recorded as submitted only after user confirmation and verifiable evidence.
+The application queue prepares a job-specific cover letter and answer pack, saves the reviewed material, offers Android Autofill where supported, and opens the employer's official application page.
 
-## Data and privacy
+It does not sign in to job portals, bypass CAPTCHA or anti-bot protection, or universally submit applications. Selecting LinkedIn, Internshala, Indeed, Naukri or another portal in preferences does not connect an account. A future direct submission must use a supported, authorized integration and must require user approval. HCO marks an application submitted only after the user confirms the real submission and supplies evidence.
 
-- Current tracker records and settings are stored locally in the app's private storage.
-- API key ciphertext is stored locally; its AES key is managed by Android Keystore.
-- AI requests are sent only when the user triggers an AI action.
-- CSV export is available in Settings.
-- The app currently uses a **single local workspace**. Five-user isolation and cloud accounts are future work, not yet implemented.
-- Export important data before uninstalling the app or changing devices. Android cloud backup is disabled in the current manifest.
+## Resume and AI privacy
 
-## Quality and verification
+- PDF, DOCX and TXT import is processed locally in the application.
+- The imported resume copy is saved in private app storage.
+- AI is optional. A user-configured HTTPS endpoint and key are required for AI-generated cover letters, application answers and coaching.
+- The API key is encrypted using Android Keystore.
+- Resume or job context is sent to the chosen provider only when the user invokes an AI action.
+- The AI provider may charge for requests. No AI key is bundled.
 
-The repository contains a GitHub Actions workflow that performs the first real Android build in the cloud. No APK is described as compiled until a successful workflow run has produced and verified the artifact. The local creation environment did not include Android SDK Platform 35, so this source package has not yet been device-tested here.
+## Data and workspaces
+
+- Opportunity/application data and profile settings are stored locally.
+- The app supports separate local workspaces with workspace-specific databases, preferences and encrypted key namespaces.
+- Workspace PIN protection is local to this installation; it is not a cloud account or server-side identity system.
+- Cloud synchronization, server-side accounts and account recovery are not included.
+- Export important data before uninstalling or changing devices.
+
+## Phone-first build
+
+The parent repository owns the GitHub Actions Android APK workflow. From GitHub Mobile or a browser:
+
+1. Open the private repository's Actions tab.
+2. Select HUMZA CAREER OS - Android APK.
+3. Run the workflow on release/2.0-launch-edition, or push a branch change to trigger it.
+4. Wait for a completed successful run.
+5. Download the workflow artifact and inspect the APK, source archive, build report, test results and Lint report.
+
+Do not distribute a debug-signed APK as the public release. Production signing requires a release keystore controlled and backed up by the owner. Never share the keystore password in chat or commit the key to Git.
+
+## Verification
+
+The current branch's tests, Lint and APK build must be checked in its latest Actions run. Physical installation and smoke testing on an Android phone remain required. The source repository's earlier successful build is not proof that the latest HCO 2.0 changes compile.
