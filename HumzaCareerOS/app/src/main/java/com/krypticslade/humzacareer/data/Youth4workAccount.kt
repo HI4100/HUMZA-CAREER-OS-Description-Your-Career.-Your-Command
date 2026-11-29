@@ -140,6 +140,50 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
         return "Youth4work connected. You can now approve individual applications from the HCO queue."
     }
 
+    fun listMyApplications(): List<Opportunity> {
+        check(isConnected) { "Connect your Youth4work account in Settings first." }
+        val raw = authenticatedPost("/mcp/api/v1/tools/list_my_applications", "{}")
+        val root = unwrapToolResult(JSONObject(raw))
+        val rows = root.optJSONArray("applications")
+            ?: root.optJSONArray("jobs")
+            ?: root.optJSONArray("items")
+            ?: JSONArray()
+        return (0 until rows.length()).mapNotNull { index ->
+            val item = rows.optJSONObject(index) ?: return@mapNotNull null
+            val jobId = item.optString("jobId")
+                .ifBlank { item.optString("job_id") }
+                .ifBlank { item.optString("id") }
+            val title = item.optString("title").ifBlank { item.optString("role") }
+            val company = item.optString("company").ifBlank { item.optString("companyName") }
+            if (title.isBlank()) return@mapNotNull null
+            val url = item.optString("url")
+                .ifBlank { item.optString("jobUrl") }
+                .ifBlank {
+                    jobId.toIntOrNull()?.let { "https://www.youth4work.com/jobs/" + it } ?: ""
+                }
+            if (!url.startsWith("https://")) return@mapNotNull null
+            val city = item.optString("city").ifBlank { item.optString("location") }
+            val appliedOn = item.optString("appliedOn").ifBlank { item.optString("applied_on") }
+            val live = item.optBoolean("stillLive", item.optBoolean("still_live", true))
+            val proof = "Youth4work list_my_applications confirmed an existing application" +
+                (if (appliedOn.isBlank()) "" else " on " + appliedOn) +
+                (if (jobId.isBlank()) "" else " · job ID " + jobId)
+            Opportunity(
+                company = company.ifBlank { "Youth4work employer" },
+                role = title,
+                location = city.ifBlank { "India / not specified" },
+                source = "Youth4work",
+                url = url,
+                description = "Provider application history. Still live: " + live,
+                status = "Submitted",
+                confirmation = proof,
+                notes = "Synced from your signed-in Youth4work applications list.",
+                createdAt = System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis()
+            )
+        }.distinctBy { it.url }
+    }
+
     fun applyToJob(jobId: Int): Youth4workApplyOutcome {
         require(jobId > 0) { "This Youth4work listing does not include a valid job ID." }
         check(isConnected) { "Connect your Youth4work account in Settings before applying." }
