@@ -29,12 +29,12 @@ val hcoSupabasePublishableKey = providers.gradleProperty("HCO_SUPABASE_PUBLISHAB
 
 android {
     namespace = "com.krypticslade.humzacareer"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.krypticslade.humzacareer"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 7
         versionName = "4.0.1"
         buildConfigField("String", "HCO_SUPABASE_URL", hcoBuildConfigString(hcoSupabaseUrl))

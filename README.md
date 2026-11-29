@@ -88,3 +88,6 @@ A successful APK build is necessary but not sufficient. Phase acceptance require
 - Actionable notifications open Discover or Pipeline directly.
 - Background public-job import waits for completed onboarding and profile roles/skills; its initial run is delayed to avoid a noisy, unfiltered first-launch import.
 - See `HumzaCareerOS/FEATURE-STATUS-MASTER.txt` for capability limitations and release gates.
+
+
+HCO 4.0.1 now compiles and targets Android API 36 to satisfy Google Play's new-app/update submission requirement effective 31 August 2026.

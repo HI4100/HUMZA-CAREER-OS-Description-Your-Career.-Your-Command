@@ -2,7 +2,7 @@
 
 **Updated:** 29 November 2026  
 **Active branch:** release/4.0.1-ui-notification-fixes  
-**Version target:** 4.0.1 / versionCode 7  
+**Version target:** 4.0.1 / versionCode 7 / targetSdk 36  
 **Package:** com.krypticslade.humzacareer
 
 ## Source work completed in this branch
@@ -64,3 +64,5 @@ The earlier 1.1.0 build (versionCode 2) passed its recorded baseline CI with eig
 - Root cause of the early 244-listing alert: periodic work was scheduled during Activity cold start, before onboarding/profile setup. Work is now scheduled only once a workspace is onboarded; global imports also check onboarding and profile roles/skills, and periodic discovery has an initial delay.
 - The count is imported listing entries across workspaces, not submitted job applications. URL duplicates are skipped within each workspace.
 - Release status: candidate only until the 4.0.1 CI run passes and physical-device acceptance confirms layout, icon, notification tap, profile-scoped discovery, auth isolation and Youth4work OAuth/apply. Production signing and admin hosting remain separate release gates.
+
+- Google Play's new app and app-update submission policy now requires target API 36 or higher (effective 31 August 2026); HCO's release candidate is updated accordingly.
