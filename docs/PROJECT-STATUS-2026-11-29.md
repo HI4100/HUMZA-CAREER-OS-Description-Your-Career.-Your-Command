@@ -31,17 +31,15 @@
 ## Phase and release state
 - Phase 1: core foundation exists in source; latest CI and physical-device acceptance are still required.
 - Phase 2: career-intelligence source is implemented; prior Phase 2 CI passed. Physical-device acceptance and regression review remain.
-- Phase 3: source now includes Supabase email/password accounts, workspace-scoped encrypted sessions, optional RLS-protected sync of applications and interviews, public job feeds from Youth4work/Jobicy/Remotive/Remote OK, saved employer board/RSS readers, Youth4work OAuth and approval-gated single-job application, provider history sync, interview tracking and reminders. Owner migration/configuration, two-account/two-device security tests and live provider validation remain.
+- Phase 3: source includes Supabase email/password accounts, workspace-scoped encrypted sessions, optional RLS-protected sync of applications/interviews, multi-source job feeds, Youth4work OAuth and approval-gated single-job application, provider history sync, interviews and reminders. Dedicated HCO-MAIN project provisioned in ap-south-1; both migrations applied; tables, per-user policies and no-anonymous grants verified. Supabase security advisor returned no findings. GitHub Actions run #131 passed 35 unit tests, Android Lint, APK verification and artifact upload. Two-account/two-device testing and live provider validation remain.
 - Phase 4: not accepted. Production signing, full QA, backup/restore, physical-device tests and final release gates remain.
 
 ## Historical baseline
 The earlier 1.1.0 build (versionCode 2) passed its recorded baseline CI with eight tests, Android Lint and debug APK assembly. That historical success does not verify the 2.0.0 source changes in the active release branch.
 
 ## Immediate release checks
-1. Inspect the latest GitHub Actions run for release/3.0-security-multiuser.
-2. Repair every compile, test or Lint failure.
-3. Choose the intended HCO Supabase project, apply the RLS migration and configure the public project URL and publishable key.
-4. Run two-account isolation tests and two-device sync tests.
-5. Test Youth4work OAuth, permissions, resume upload, provider-native auto-apply toggle, one-job approval and application-history sync on a real device.
-6. Install the resulting APK on a physical Android phone and complete the smoke checklist.
-7. Keep the build debug-signed until the owner safely configures a production signing key.
+1. Install the current Phase 3 APK on a physical Android phone and complete the smoke checklist.
+2. Create two test accounts and verify each account cannot read or mutate the other's application/interview records.
+3. Test cloud sync, tombstones, token refresh, offline recovery and sign-out across two devices.
+4. Test Youth4work OAuth, granted scopes, resume upload, provider-native auto-apply toggle, one-job approval and history sync.
+5. Keep the build debug-signed until the owner safely configures a production signing key.
