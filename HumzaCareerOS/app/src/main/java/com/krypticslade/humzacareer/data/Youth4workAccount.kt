@@ -47,6 +47,11 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
             if (isConnected) "Youth4work account connected" else ""
         }
 
+    fun connectionPermissions(): String =
+        readSecureState().optString("scope").ifBlank {
+            if (isConnected) "Youth4work account access" else ""
+        }
+
     fun createAuthorizationUrl(): String {
         val stored = readSecureState()
         val metadata = discoverOAuthMetadata()
@@ -220,6 +225,7 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
         val finalState = JSONObject()
             .put("client_id", clientId)
             .put("token_endpoint", tokenEndpoint)
+            .put("scope", token.optString("scope").ifBlank { stored.optString("scope", DEFAULT_SCOPE) })
             .put("access_token", access)
             .put("refresh_token", refresh)
             .put("expires_at", System.currentTimeMillis() + token.optLong("expires_in", 3600L) * 1000L)
@@ -370,6 +376,7 @@ class Youth4workAccountRepository(context: Context, workspaceId: String) {
         val updated = JSONObject(state.toString())
             .put("access_token", access)
             .put("refresh_token", nextRefresh)
+            .put("scope", response.optString("scope").ifBlank { state.optString("scope", DEFAULT_SCOPE) })
             .put("expires_at", System.currentTimeMillis() + response.optLong("expires_in", 3600L) * 1000L)
         writeSecureState(updated)
         return access
