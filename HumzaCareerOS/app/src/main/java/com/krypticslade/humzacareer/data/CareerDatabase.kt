@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class CareerDatabase(context: Context) : SQLiteOpenHelper(context, "humza_career_os.db", null, 1) {
+class CareerDatabase(context: Context, workspaceId: String = "owner") : SQLiteOpenHelper(context.applicationContext, WorkspaceManager(context).databaseName(workspaceId), null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE opportunities (
@@ -35,33 +35,86 @@ class CareerDatabase(context: Context) : SQLiteOpenHelper(context, "humza_career
         db.execSQL("CREATE INDEX idx_opportunities_status ON opportunities(status)")
         db.execSQL("CREATE INDEX idx_opportunities_company_role ON opportunities(company, role)")
         db.execSQL("CREATE UNIQUE INDEX idx_opportunities_url ON opportunities(url) WHERE url <> ''")
+        createActivityLog(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Future schema changes should use explicit ALTER TABLE migrations.
+        if (oldVersion < 2) createActivityLog(db)
+    }
+
+    private fun createActivityLog(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS activity_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                opportunityId INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                detail TEXT NOT NULL DEFAULT '',
+                createdAt INTEGER NOT NULL
+            )""".trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_activity_log_opportunity ON activity_log(opportunityId, createdAt DESC)")
+    }
+
+    private fun logEvent(db: SQLiteDatabase, opportunityId: Long, action: String, detail: String = "") {
+        db.execSQL(
+            "INSERT INTO activity_log(opportunityId, action, detail, createdAt) VALUES(?, ?, ?, ?)",
+            arrayOf(opportunityId, action, detail.take(1000), System.currentTimeMillis())
+        )
+    }
+
+    @Synchronized
+    fun recentActivity(limit: Int = 30): List<String> {
+        val events = mutableListOf<String>()
+        readableDatabase.rawQuery(
+            "SELECT action, detail FROM activity_log ORDER BY createdAt DESC LIMIT ?",
+            arrayOf(limit.coerceIn(1, 100).toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val action = cursor.getString(0)
+                val detail = cursor.getString(1)
+                events += if (detail.isBlank()) action else "$action — $detail"
+            }
+        }
+        return events
     }
 
     @Synchronized
     fun insert(opportunity: Opportunity): Long {
         val now = System.currentTimeMillis()
-        return writableDatabase.insertWithOnConflict(
+        val db = writableDatabase
+        val id = db.insertWithOnConflict(
             "opportunities", null, opportunity.toValues(now), SQLiteDatabase.CONFLICT_IGNORE
         )
+        if (id > 0) logEvent(db, id, "Opportunity added", opportunity.company + " · " + opportunity.role)
+        id
     }
 
     @Synchronized
     fun update(opportunity: Opportunity): Int {
+        val current = getById(opportunity.id) ?: return 0
+        if (!ApplicationWorkflow.canMove(current.status, opportunity.status)) return 0
+        if (opportunity.status == "Submitted" && opportunity.confirmation.trim().length < 3) return 0
         val values = opportunity.toValues(System.currentTimeMillis()).apply { remove("createdAt") }
-        return writableDatabase.update("opportunities", values, "id = ?", arrayOf(opportunity.id.toString()))
+        val changed = writableDatabase.update("opportunities", values, "id = ?", arrayOf(opportunity.id.toString()))
+        if (changed > 0 && current.status != opportunity.status) {
+            logEvent(writableDatabase, opportunity.id, "Status changed", current.status + " → " + opportunity.status)
+        }
+        changed
     }
 
     @Synchronized
     fun updateStatus(id: Long, status: String): Int {
+        val current = getById(id) ?: return 0
+        if (status == "Submitted" || !ApplicationWorkflow.canMove(current.status, status)) return 0
         val values = ContentValues().apply {
             put("status", status)
             put("updatedAt", System.currentTimeMillis())
         }
-        return writableDatabase.update("opportunities", values, "id = ?", arrayOf(id.toString()))
+        val changed = writableDatabase.update("opportunities", values, "id = ?", arrayOf(id.toString()))
+        if (changed > 0 && current.status != status) {
+            logEvent(writableDatabase, id, "Status changed", current.status + " → " + status)
+        }
+        changed
     }
 
     @Synchronized
