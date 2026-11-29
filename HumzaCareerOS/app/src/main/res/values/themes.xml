@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.HumzaCareerOS" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#080B0A</item>
+        <item name="android:navigationBarColor">#080B0A</item>
+        <item name="android:colorAccent">#28D98A</item>
+        <item name="android:windowBackground">#080B0A</item>
+    </style>
+</resources>

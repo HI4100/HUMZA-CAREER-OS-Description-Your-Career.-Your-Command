@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+set -eu
+GRADLE_VERSION=8.13
+BASE="${HOME}/.gradle/humza-distributions"
+GRADLE_HOME="${BASE}/gradle-${GRADLE_VERSION}"
+if [ ! -x "${GRADLE_HOME}/bin/gradle" ]; then
+  mkdir -p "${BASE}"
+  ZIP="${BASE}/gradle-${GRADLE_VERSION}-bin.zip"
+  echo "Downloading Gradle ${GRADLE_VERSION}..."
+  curl -fL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o "${ZIP}"
+  unzip -oq "${ZIP}" -d "${BASE}"
+fi
+exec "${GRADLE_HOME}/bin/gradle" "$@"

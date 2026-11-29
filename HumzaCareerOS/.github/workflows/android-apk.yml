@@ -1,0 +1,108 @@
+name: HUMZA CAREER OS - Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.gitignore'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hco-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Test and build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install required Android packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.13'
+
+      - name: Verify toolchain
+        run: |
+          java -version
+          gradle --version
+          sdkmanager --list_installed
+
+      - name: Run unit tests, lint and build debug APK
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+
+      - name: Verify APK and create build report
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")"
+          PACKAGE_ID="$(printf '%s\n' "$BADGING" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          VERSION_NAME="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")"
+          VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionCode='\([^']*\)'.*/\1/p")"
+          SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          mkdir -p build-delivery
+          cp "$APK" build-delivery/HUMZA-CAREER-OS.apk
+          {
+            echo "HUMZA CAREER OS - BUILD REPORT"
+            echo "Build result: SUCCESS"
+            echo "Version name: $VERSION_NAME"
+            echo "Version code: $VERSION_CODE"
+            echo "Package identifier: $PACKAGE_ID"
+            echo "Source commit: $GITHUB_SHA"
+            echo "Build date (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "Signature: Android debug build signature"
+            echo "APK SHA-256: $SHA256"
+          } | tee build-delivery/BUILD-REPORT.txt
+
+      - name: Create source archive
+        if: always()
+        run: |
+          git archive --format=zip --output=build-delivery/HUMZA-CAREER-OS-SOURCE.zip HEAD
+
+      - name: Upload APK, source and report
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: HUMZA-CAREER-OS-Android-${{ github.run_number }}
+          path: |
+            build-delivery/HUMZA-CAREER-OS.apk
+            build-delivery/HUMZA-CAREER-OS-SOURCE.zip
+            build-delivery/BUILD-REPORT.txt
+            app/build/reports/lint-results-debug.html
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: HUMZA-CAREER-OS-BUILD-FAILURE-${{ github.run_number }}
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

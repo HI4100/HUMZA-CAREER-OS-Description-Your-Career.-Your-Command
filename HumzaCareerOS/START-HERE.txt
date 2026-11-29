@@ -1,0 +1,24 @@
+HUMZA CAREER OS — ANDROID PROJECT
+=================================
+
+1. Extract this folder somewhere short, for example C:\Projects\HumzaCareerOS.
+2. Open the extracted HumzaCareerOS folder in Android Studio.
+3. Use JDK 17 and install Android SDK Platform 35 + Build-Tools 35.0.0.
+4. Let Gradle sync finish (first sync needs internet).
+5. Run BUILD-APK.bat from Windows, or use Android Studio: Build > Build APK(s).
+6. Find the debug APK here:
+   app\build\outputs\apk\debug\app-debug.apk
+7. Install it on your Android phone.
+
+This package contains the complete Android source project and build instructions.
+It does NOT contain a compiled APK because the creation environment did not have
+an Android SDK/Gradle installation or network access to download the build tools.
+
+App name: HUMZA CAREER OS
+Package: com.krypticslade.humzacareer
+Minimum Android: 8.0 (API 26)
+Build JDK: 17
+
+Important: Job portals open in their official app/browser. The app does not bypass
+CAPTCHAs or submit applications without your confirmation. Optional AI requires
+your own HTTPS-compatible API endpoint, model and API key.

@@ -1,0 +1,47 @@
+HUMZA CAREER OS — HONEST FEATURE STATUS (CURRENT SOURCE BASELINE)
+==================================================================
+
+COMPLETE IN CURRENT BASELINE
+- Native Kotlin + Jetpack Compose Android app shell.
+- Dark black/emerald visual theme.
+- Dashboard and local opportunity/application statistics.
+- Local SQLite opportunity tracker.
+- Manual opportunity entry and editing.
+- Android text-sharing intent for job links/descriptions.
+- Portal launchers for selected job platforms.
+- Rule-based relevance scoring.
+- Conservative payment-language risk flags.
+- Two resume content profiles and local PDF export.
+- Optional OpenAI-compatible AI endpoint configured by user.
+- Encrypted local AI key storage through Android Keystore.
+- Interview question bank and skills checklist.
+- Optional public RSS/Atom feed import.
+- WorkManager scheduled tasks and local follow-up notifications.
+- CSV export.
+- Phone-only GitHub Actions build workflow.
+
+PARTIAL / LIMITED
+- Job discovery: manual, portal handoff and permitted public feeds; not universal crawling.
+- AI resume and job analysis: requires a user-owned compatible endpoint and may incur third-party charges.
+- Company risk: rule-based wording flags, not authoritative company verification.
+- Application tracking: user-managed statuses; not universal portal status synchronization.
+- Interview management: preparation content exists; full calendar and email integrations are not implemented.
+- Themes: current baseline primarily uses the default black/emerald theme; selectable theme studio is not implemented.
+
+NOT YET IMPLEMENTED
+- Five isolated user profiles.
+- Cloud account sign-in and cross-device sync.
+- Full ATS score/format analysis for PDF and DOCX layouts.
+- Universal platform adapters.
+- Direct authorized submission APIs for every portal.
+- Universal application form autofill.
+- Email intelligence integration.
+- Full stipend payment ledger and offer comparison engine.
+- Full company verification evidence integrations.
+- Complete integration marketplace.
+- Persistent release signing setup.
+
+DO NOT CLAIM
+- Do not claim the current build auto-applies on LinkedIn, Internshala, Naukri or every website.
+- Do not claim the current project is a complete production-ready multi-user product.
+- Do not claim a compiled APK exists until a successful build artifact has been generated and verified.
